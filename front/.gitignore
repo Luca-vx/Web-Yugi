@@ -14,6 +14,7 @@ coverage/
 # IDE and OS-specific files
 .idea/
 .vscode/
+.vercel/
 .DS_Store
 Thumbs.db
 desktop.ini

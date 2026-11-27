@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { ApiError } from "../../../lib/api/client";
 import { authApi } from "../../../lib/api/endpoints";
 import type { UserDto } from "../../../types/api";

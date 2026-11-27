@@ -135,6 +135,14 @@ O menu e a guarda de rotas usam `IsAdmin` retornado pela API; o cookie continua 
 
 As listas de usuários e cartas usam paginação visual no cliente porque os endpoints atuais não oferecem paginação no servidor; a busca de usuários e os filtros de cartas aproveitam os parâmetros já existentes.
 
+## Deploy no Vercel
+
+O projeto pode ser publicado como SPA estática no Vercel. Na configuração do projeto, selecione `front` como Root Directory se o repositório conectado incluir também o backend. Use `npm run build` como Build Command e `dist` como Output Directory; o Vercel normalmente detecta esses valores para Vite.
+
+Cadastre a variável `WEBYUGI_API_URL` no projeto Vercel para os ambientes Production e Preview. O valor deve ser somente a origem HTTPS pública da API Render, por exemplo `https://seu-servico.onrender.com`, sem caminho, query ou barra final. A configuração em `vercel.ts` cria rewrites para `/api/*` e `/uploads/*`, encaminhando-os ao backend, e deixa as demais rotas para o fallback SPA. A variável é usada na configuração do deploy e não é embutida no JavaScript do navegador.
+
+As chamadas da interface continuam na origem Vercel, inclusive o cookie HttpOnly, então o navegador não precisa fazer chamadas cross-origin diretamente ao Render. O backend não requer CORS para essa topologia. Imagens carregadas por usuários continuam dependendo de armazenamento persistente no backend; o proxy apenas encaminha as requisições.
+
 ## Build e preview
 
 Build de produção (inclui checagem TypeScript):
@@ -155,7 +163,7 @@ Serve o build localmente para revisão:
 npm run preview
 ```
 
-O preview usa a porta `4173` e também tem proxy configurado. O bundle é estático e não inclui um servidor proxy para produção. Na hospedagem, configure o servidor para encaminhar `/api` e `/uploads` ao backend na mesma origem. A API atual não configura CORS cross-origin; hospedar UI/API em origens diferentes requer configurar CORS e política de cookies compatíveis no backend e no host.
+O preview usa a porta `4173` e também tem proxy configurado para desenvolvimento local. No deploy de produção no Vercel, o encaminhamento de `/api` e `/uploads` é feito pelos rewrites definidos em `vercel.ts`.
 
 ## Solução de problemas
 
