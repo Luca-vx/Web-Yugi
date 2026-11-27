@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using WebYugi.Infrastructure;
@@ -18,7 +17,7 @@ public sealed class InitialAdminSeeder(IServiceProvider services, IConfiguration
         if (usesDefaultPassword) password = "Ad!2345678";
         if (name.Length is < 3 or > 100 || email.Length > 254 || !new EmailAddressAttribute().IsValid(email))
             throw new InvalidOperationException("ADMIN_INITIAL_NAME ou ADMIN_INITIAL_EMAIL contém valor inválido.");
-        if (!environment.IsDevelopment() && (usesDefaultPassword || !IsStrongPassword(password!)))
+        if (!environment.IsDevelopment() && (usesDefaultPassword || !PasswordPolicy.IsStrong(password, name, email.Split('@')[0])))
             throw new InvalidOperationException("Configure ADMIN_INITIAL_PASSWORD com uma senha forte antes de iniciar em produção.");
 
         await using var scope = services.CreateAsyncScope();
@@ -54,8 +53,4 @@ public sealed class InitialAdminSeeder(IServiceProvider services, IConfiguration
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-    private static bool IsStrongPassword(string value) => value.Length >= 12 && value.Length <= 128 &&
-        value.Any(char.IsUpper) && value.Any(char.IsLower) && value.Any(char.IsDigit) && value.Any(c => !char.IsLetterOrDigit(c)) &&
-        !Regex.IsMatch(value, "admin|password|senha|123456", RegexOptions.IgnoreCase);
 }

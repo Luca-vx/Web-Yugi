@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Net.Mail;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -82,8 +81,8 @@ public sealed class UsersController : ControllerBase
     {
         var name = request.Name.Trim();
         var email = request.Email.Trim().ToLowerInvariant();
-        if (!IsStrongPassword(request.Senha, name, email))
-            return BadRequest(new { message = "Use uma senha com pelo menos 8 caracteres, letras maiúsculas e minúsculas, um número e um símbolo. Evite senhas comuns ou dados da conta." });
+        if (!PasswordPolicy.IsStrong(request.Senha, name, email.Split('@')[0]))
+            return BadRequest(new { message = "Use uma senha com pelo menos 8 caracteres, letras maiúsculas e minúsculas, um número e um símbolo. Evite dados da conta." });
 
         var normalizedName = name.ToUpperInvariant();
         if (await _context.Users.AnyAsync(user => user.NormalizedEmail == email || user.NormalizedName == normalizedName, cancellationToken))
@@ -154,8 +153,8 @@ public sealed class UsersController : ControllerBase
         var token = await _context.PasswordResetTokens.Include(item => item.User)
             .FirstOrDefaultAsync(item => item.TokenHash == tokenHash && item.UsedAt == null && item.ExpiresAt > DateTime.UtcNow, cancellationToken);
         if (token is null) return BadRequest(new { message = "Link de redefinição inválido ou expirado." });
-        if (!IsStrongPassword(request.NewPassword, token.User.Name, token.User.Email))
-            return BadRequest(new { message = "Use uma senha com pelo menos 8 caracteres, letras maiúsculas e minúsculas, um número e um símbolo. Evite senhas comuns ou dados da conta." });
+        if (!PasswordPolicy.IsStrong(request.NewPassword, token.User.Name, token.User.Email.Split('@')[0]))
+            return BadRequest(new { message = "Use uma senha com pelo menos 8 caracteres, letras maiúsculas e minúsculas, um número e um símbolo. Evite dados da conta." });
 
         await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
         var now = DateTime.UtcNow;
@@ -257,17 +256,22 @@ public sealed class UsersController : ControllerBase
             return Conflict(new { message = "Esse nome ou e-mail já está sendo usado." });
         var user = await _context.Users.FindAsync([userId], cancellationToken);
         if (user is null) return NotFound();
-        if (!string.IsNullOrWhiteSpace(request.Senha) && !IsStrongPassword(request.Senha, name, email))
-            return BadRequest(new { message = "Use uma senha com pelo menos 8 caracteres, letras maiúsculas e minúsculas, um número e um símbolo. Evite senhas comuns ou dados da conta." });
-        if (!string.IsNullOrWhiteSpace(request.Senha) && (string.IsNullOrWhiteSpace(request.SenhaAtual) || !VerifyPassword(user, request.SenhaAtual)))
-            return Unauthorized(new { message = "A senha atual está incorreta." });
+        string? newPassword = null;
+        if (request.Senha is { Length: > 0 } submittedPassword)
+        {
+            if (!PasswordPolicy.IsStrong(submittedPassword, name, email.Split('@')[0]))
+                return BadRequest(new { message = "Use uma senha com pelo menos 8 caracteres, letras maiúsculas e minúsculas, um número e um símbolo. Evite dados da conta." });
+            if (string.IsNullOrWhiteSpace(request.SenhaAtual) || !VerifyPassword(user, request.SenhaAtual))
+                return Unauthorized(new { message = "A senha atual está incorreta." });
+            newPassword = submittedPassword;
+        }
         user.Name = name;
         user.Email = email;
         user.NormalizedName = normalizedName;
         user.NormalizedEmail = email;
-        if (!string.IsNullOrWhiteSpace(request.Senha))
+        if (newPassword is not null)
         {
-            user.Senha = _passwordHasher.HashPassword(user, request.Senha);
+            user.Senha = _passwordHasher.HashPassword(user, newPassword);
             user.SenhaHashed = true;
             user.PasswordVersion++;
             user.MustChangePassword = false;
@@ -304,14 +308,4 @@ public sealed class UsersController : ControllerBase
     private static UserDto ToDto(Users user) => new(user.Id, user.Name, user.Email, user.DataCadastro, user.IsAdmin, user.MustChangePassword);
     private static string HashToken(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
-    private static bool IsStrongPassword(string password, string name, string email)
-    {
-        if (password.Length < 8 || password.Length > 128 || password.All(char.IsWhiteSpace)) return false;
-        if (!password.Any(char.IsUpper) || !password.Any(char.IsLower) || !password.Any(char.IsDigit) || !password.Any(character => !char.IsLetterOrDigit(character))) return false;
-        var normalized = Regex.Replace(password, "[^a-z0-9]", "", RegexOptions.IgnoreCase).ToLowerInvariant();
-        string[] common = ["password", "senha", "qwerty", "123456", "admin", "letmein", "iloveyou"];
-        if (common.Any(value => normalized.Contains(value, StringComparison.Ordinal))) return false;
-        var accountTerms = new[] { name, email.Split('@')[0] };
-        return accountTerms.Where(term => term.Length >= 4).All(term => !normalized.Contains(Regex.Replace(term, "[^a-z0-9]", "", RegexOptions.IgnoreCase), StringComparison.OrdinalIgnoreCase));
-    }
 }
