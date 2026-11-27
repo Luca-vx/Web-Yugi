@@ -1,0 +1,39 @@
+# Segredos e configurações locais
+.env
+.env.*
+!.env.example
+**/appsettings.Development.json
+**/appsettings.*.local.json
+
+# Dependências e saídas do frontend (Vite / TypeScript)
+**/node_modules/
+front/dist/
+front/.vite/
+front/coverage/
+**/*.tsbuildinfo
+
+# Saídas de compilação e arquivos locais do .NET / Visual Studio
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+**/*.suo
+**/*.cache
+**/TestResults/
+
+# Arquivos locais de IDE e sistema operacional
+**/.idea/
+**/.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dados enviados para a aplicação em tempo de execução
+back/WebYugi/uploads/cartas/*
+!back/WebYugi/uploads/cartas/.gitkeep
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
