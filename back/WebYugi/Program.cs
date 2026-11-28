@@ -128,7 +128,10 @@ app.Use(async (context, next) =>
 if (Directory.Exists(app.Environment.WebRootPath))
     app.UseStaticFiles();
 
-var uploadsRoot = Path.Combine(app.Environment.ContentRootPath, "uploads");
+var configuredUploadsRoot = Environment.GetEnvironmentVariable("CARD_IMAGES_PATH");
+var uploadsRoot = string.IsNullOrWhiteSpace(configuredUploadsRoot)
+    ? Path.Combine(app.Environment.ContentRootPath, "uploads")
+    : Path.GetFullPath(configuredUploadsRoot);
 Directory.CreateDirectory(Path.Combine(uploadsRoot, "cartas"));
 app.UseStaticFiles(new StaticFileOptions
 {

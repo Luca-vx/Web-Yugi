@@ -1,0 +1,20 @@
+.admin-subnav a {
+  gap: 8px;
+}
+
+.admin-action-icon,
+.admin-action-arrow {
+  display: grid;
+  place-items: center;
+}
+
+.admin-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.admin-icon-button .ui-icon {
+  flex: none;
+}

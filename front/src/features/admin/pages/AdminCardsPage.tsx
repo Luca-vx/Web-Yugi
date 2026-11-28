@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../../../lib/api/client";
+import { Icon } from "../../../components/Icon";
 import { cardsApi } from "../../../lib/api/endpoints";
 import type { CardDto } from "../../../types/api";
 import { getImagePath } from "../../dashboard/components/CatalogCard";
@@ -55,7 +56,7 @@ export function AdminCardsPage() {
     return () => { active = false; };
   }, [search, typeFilter, attributeFilter, reload, navigate]);
 
-  const filteredCards = useMemo(() => cards, [cards]);
+  const filteredCards = cards;
   const pageSize = 24;
   const pageCount = Math.max(1, Math.ceil(filteredCards.length / pageSize));
   const visibleCards = filteredCards.slice((page - 1) * pageSize, page * pageSize);
@@ -109,16 +110,16 @@ export function AdminCardsPage() {
   }
 
   return <section className="admin-page-content">
-    <div className="admin-page-title"><div><span className="eyebrow">CATÁLOGO</span><h2>Cartas</h2><p className="muted">Pesquise, cadastre e mantenha os dados e imagens das cartas.</p></div><button type="button" className="button button-primary" onClick={() => { setEditing(null); setEditorOpen(true); setError(""); setFeedback(""); }}>＋ Nova carta</button></div>
+    <div className="admin-page-title"><div><span className="eyebrow">CATÁLOGO</span><h2>Cartas</h2><p className="muted">Pesquise, cadastre e mantenha os dados e imagens das cartas.</p></div><button type="button" className="button button-primary admin-icon-button" onClick={() => { setEditing(null); setEditorOpen(true); setError(""); setFeedback(""); }}><Icon name="plus" size={17} />Nova carta</button></div>
     {feedback && <p className="admin-success" role="status">{feedback}</p>}
     {blocked ? <div className="admin-alert" role="alert"><strong>Acesso administrativo revogado.</strong><span>As operações administrativas foram interrompidas.</span><Link className="button button-secondary" to="/dashboard">Voltar à aplicação</Link></div> : <>
       <div className="panel admin-toolbar admin-card-filters"><label className="admin-search"><span>Pesquisar pelo nome</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Nome da carta" /></label><label><span>Tipo</span><select value={typeFilter} onChange={event => setTypeFilter(event.target.value)}><option value="">Todos os tipos</option>{cardTypes.map(type => <option key={type}>{type}</option>)}</select></label><label><span>Atributo</span><select value={attributeFilter} onChange={event => setAttributeFilter(event.target.value)}><option value="">Todos</option>{attributes.map(attribute => <option key={attribute}>{attribute}</option>)}</select></label><span className="admin-toolbar-hint">{loading ? "Carregando…" : `${filteredCards.length} cartas`}</span></div>
       {error && <p className="admin-error" role="alert">{error}</p>}
       <div className="admin-card-grid" aria-busy={loading}>
         {loading ? <p className="admin-empty" role="status">Carregando cartas…</p> : filteredCards.length ? visibleCards.map(card => <article className="panel admin-card-item" key={card.id}>
-          <div className="admin-card-image">{getImagePath(card.imageUrl) ? <img src={getImagePath(card.imageUrl)!} alt={`Imagem de ${card.name}`} loading="lazy" /> : <span aria-hidden="true">▧</span>}</div>
+          <div className="admin-card-image">{getImagePath(card.imageUrl) ? <img src={getImagePath(card.imageUrl)!} alt={`Imagem de ${card.name}`} loading="lazy" /> : <Icon name="image" size={24} />}</div>
           <div className="admin-card-info"><span className="admin-card-type">{card.type}{card.attribute ? ` · ${card.attribute}` : ""}</span><h3>{card.name}</h3><p>{card.level != null ? `Nível ${card.level}` : ""}{card.attack != null ? ` · ATK ${card.attack}` : ""}{card.defense != null ? ` · DEF ${card.defense}` : ""}</p><p className="admin-card-description">{card.description}</p>{card.archetype && <small>Arquétipo: {card.archetype}</small>}</div>
-          <div className="admin-card-actions"><button type="button" className="button button-secondary" onClick={() => void editCard(card.id)}>Editar</button><button type="button" className="button button-danger" onClick={() => void removeCard(card)}>Remover</button></div>
+          <div className="admin-card-actions"><button type="button" className="button button-secondary admin-icon-button" onClick={() => void editCard(card.id)}><Icon name="edit" size={15} />Editar</button><button type="button" className="button button-danger admin-icon-button" onClick={() => void removeCard(card)}><Icon name="trash" size={15} />Remover</button></div>
         </article>) : <p className="panel admin-empty">{search || typeFilter || attributeFilter ? "Nenhuma carta corresponde aos filtros." : "O catálogo ainda não tem cartas."}</p>}
       </div>
       {!loading && filteredCards.length > pageSize && <nav className="admin-pagination" aria-label="Paginação do catálogo"><button type="button" className="button button-secondary" disabled={page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))}>Anterior</button><span>Página {page} de {pageCount} · {filteredCards.length} cartas</span><button type="button" className="button button-secondary" disabled={page >= pageCount} onClick={() => setPage(value => Math.min(pageCount, value + 1))}>Próxima</button></nav>}

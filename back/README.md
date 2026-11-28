@@ -233,7 +233,9 @@ Todas as rotas exigem autenticação.
 
 `AppDbContext` define as tabelas `users`, `cards`, `decks`, `deck_cards`, `user_favorite_cards` e `password_reset_tokens`. Decks/favoritos/tokens pertencem ao usuário; exclusões relacionadas usam cascade onde configurado. Cartas usadas em decks têm exclusão restrita. Imagens ficam em `WebYugi/uploads/cartas` e são expostas em `/uploads/cartas/...`.
 
-Em produção, use disco persistente para uploads (e compartilhado se houver múltiplas instâncias) ou substitua o serviço por storage apropriado. Configure proxy da aplicação para `/uploads` e API conforme sua hospedagem.
+Em produção, use disco persistente para uploads (e compartilhado se houver múltiplas instâncias) ou substitua o serviço por storage apropriado. Configure proxy da aplicação para `/uploads` e API conforme sua hospedagem. No Render, crie um Persistent Disk montado em `/var/data` e defina `CARD_IMAGES_PATH=/var/data` nas variáveis do serviço da API. O backend gravará e servirá os arquivos em `/var/data/cartas`, mantendo os URLs `/uploads/cartas/...` já salvos no Neon. Sem essa configuração, o caminho padrão continua sendo `WebYugi/uploads`, que pode ser apagado em reinicializações e deploys.
+
+Se as imagens já desapareceram, configurar o disco persistente evita novas perdas, mas não recupera os arquivos removidos. Recupere-os de uma cópia local/backup e envie novamente pelo cadastro de cartas; os registros no Neon continuam guardando apenas o caminho da imagem.
 
 O diagrama e a descrição das chaves estão em [Banco de dados](docs/database/README.md).
 

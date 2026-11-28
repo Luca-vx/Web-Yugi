@@ -16,7 +16,11 @@ namespace WebYugi.Services
 
         public LocalCardImageStorage(IWebHostEnvironment environment)
         {
-            _cartasFolder = Path.Combine(environment.ContentRootPath, "uploads", "cartas");
+            var configuredRoot = Environment.GetEnvironmentVariable("CARD_IMAGES_PATH");
+            var uploadsRoot = string.IsNullOrWhiteSpace(configuredRoot)
+                ? Path.Combine(environment.ContentRootPath, "uploads")
+                : Path.GetFullPath(configuredRoot);
+            _cartasFolder = Path.Combine(uploadsRoot, "cartas");
             Directory.CreateDirectory(_cartasFolder);
         }
 

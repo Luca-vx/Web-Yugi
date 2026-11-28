@@ -85,6 +85,13 @@ namespace WebYugi.Controllers
         [RequestSizeLimit(6 * 1024 * 1024)]
         public async Task<ActionResult<CardDto>> Create([FromForm] CardFormRequest request, CancellationToken cancellationToken)
         {
+            if (!Enum.IsDefined(request.Type)
+                || request.Attribute is { } attribute && !Enum.IsDefined(attribute)
+                || request.MonsterRace is { } race && !Enum.IsDefined(race))
+            {
+                return BadRequest(new { message = "Tipo, atributo ou raça inválida." });
+            }
+
             var card = new Card();
             ApplyForm(card, request);
 
@@ -121,6 +128,13 @@ namespace WebYugi.Controllers
         [RequestSizeLimit(6 * 1024 * 1024)]
         public async Task<ActionResult<CardDto>> Update(int id, [FromForm] CardFormRequest request, CancellationToken cancellationToken)
         {
+            if (!Enum.IsDefined(request.Type)
+                || request.Attribute is { } attribute && !Enum.IsDefined(attribute)
+                || request.MonsterRace is { } race && !Enum.IsDefined(race))
+            {
+                return BadRequest(new { message = "Tipo, atributo ou raça inválida." });
+            }
+
             var existing = await _context.Cards.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
             if (existing is null)
             {
@@ -197,5 +211,6 @@ namespace WebYugi.Controllers
             card.Archetype = string.IsNullOrWhiteSpace(request.Archetype) ? null : request.Archetype.Trim();
             card.Rarity = string.IsNullOrWhiteSpace(request.Rarity) ? null : request.Rarity.Trim();
         }
+
     }
 }
