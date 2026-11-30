@@ -9,8 +9,13 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using WebYugi.Infrastructure;
+using WebYugi.Repositories;
 using WebYugi.Services;
 using WebYugi.Model;
+
+var projectDirectory = FindProjectDirectory();
+if (projectDirectory is not null)
+    LocalEnvironmentFile.LoadIfPresent(Path.Combine(projectDirectory, ".env"));
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,6 +39,17 @@ builder.Services.AddControllers()
     });
 builder.Services.AddScoped<ICardImageStorage, LocalCardImageStorage>();
 builder.Services.AddSingleton<ICardCopyLimitPolicy, DefaultCardCopyLimitPolicy>();
+builder.Services.AddScoped<DeckValidationService>();
+builder.Services.AddScoped<IDeckRepository, DeckRepository>();
+builder.Services.AddScoped<DeckService>();
+builder.Services.AddScoped<ICardRepository, CardRepository>();
+builder.Services.AddScoped<CardCatalogService>();
+builder.Services.AddScoped<IFavoriteRepository, FavoriteRepository>();
+builder.Services.AddScoped<FavoriteService>();
+builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();
+builder.Services.AddScoped<AdminUserService>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<UserAccountService>();
 builder.Services.AddScoped<IPasswordHasher<Users>, PasswordHasher<Users>>();
 builder.Services.AddSingleton<IPasswordResetEmailSender, PasswordResetEmailSender>();
 builder.Services.AddHostedService<LegacyPasswordMigrationService>();
@@ -77,9 +93,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                 await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
                 return;
             }
-            var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-            var currentVersion = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
-                .SingleOrDefaultAsync(db.Users.Where(user => user.Id == userId).Select(user => (int?)user.PasswordVersion), context.HttpContext.RequestAborted);
+            var users = context.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
+            var currentVersion = await users.GetPasswordVersionAsync(userId, context.HttpContext.RequestAborted);
             if (currentVersion is null || currentVersion.Value != ticketVersion)
             {
                 context.RejectPrincipal();
@@ -100,6 +115,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 
 var app = builder.Build();
+app.UseMiddleware<ApiExceptionMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -128,11 +144,19 @@ app.Use(async (context, next) =>
 if (Directory.Exists(app.Environment.WebRootPath))
     app.UseStaticFiles();
 
-var configuredUploadsRoot = Environment.GetEnvironmentVariable("CARD_IMAGES_PATH");
+var configuredUploadsRoot = builder.Configuration["CARD_IMAGES_PATH"];
+if (string.IsNullOrWhiteSpace(configuredUploadsRoot) && !app.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException(
+        "Configure CARD_IMAGES_PATH para apontar ao diretório de um Persistent Disk antes de iniciar em produção.");
+}
+
 var uploadsRoot = string.IsNullOrWhiteSpace(configuredUploadsRoot)
     ? Path.Combine(app.Environment.ContentRootPath, "uploads")
     : Path.GetFullPath(configuredUploadsRoot);
-Directory.CreateDirectory(Path.Combine(uploadsRoot, "cartas"));
+var cardImagesDirectory = Path.Combine(uploadsRoot, "cartas");
+Directory.CreateDirectory(cardImagesDirectory);
+app.Logger.LogInformation("Card image storage directory: {CardImagesDirectory}", cardImagesDirectory);
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(uploadsRoot),
@@ -146,3 +170,18 @@ app.UseRateLimiter();
 app.MapControllers();
 
 app.Run();
+
+static string? FindProjectDirectory()
+{
+    var searchRoots = new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() };
+    foreach (var root in searchRoots)
+    {
+        for (var directory = new DirectoryInfo(root); directory is not null; directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "WebYugi.csproj")))
+                return directory.FullName;
+        }
+    }
+
+    return null;
+}

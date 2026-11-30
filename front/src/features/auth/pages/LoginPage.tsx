@@ -13,7 +13,13 @@ export function LoginPage() {
 
   useEffect(() => {
     let active = true;
-    authApi.me().then(user => { if (active) navigate(getAuthenticatedLanding(user), { replace: true }); }).catch(() => undefined);
+    authApi.me()
+      .then(user => { if (active) navigate(getAuthenticatedLanding(user), { replace: true }); })
+      .catch(error => {
+        if (active && !(error instanceof ApiError && error.status === 401)) {
+          console.error("Não foi possível verificar a sessão atual.", error);
+        }
+      });
     return () => { active = false; };
   }, [navigate]);
 

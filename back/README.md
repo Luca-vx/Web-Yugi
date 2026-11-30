@@ -6,12 +6,12 @@ Backend REST do WebYugi: contas e sessões, catálogo de cartas, decks pessoais 
 
 - Cadastro, login por e-mail/nome, logout, leitura e atualização do próprio perfil e exclusão da própria conta.
 - Recuperação de senha por e-mail configurável.
-- Consulta pública do catálogo com filtros; operações de escrita para cartas são exclusivas de administradores.
-- CRUD de decks limitados ao proprietário, com cartas organizadas por seção (`Main`, `Extra`, `Side`).
+- Consulta autenticada do catálogo com filtros; operações de escrita para cartas são exclusivas de administradores.
+- CRUD de decks limitados ao proprietário, com cartas somente no Main Deck.
 - Favoritos por usuário.
 - Upload de imagens de cartas para armazenamento local.
 
-> **Administrador:** o backend cria a conta inicial automaticamente. Em desenvolvimento, entre com `admin@gmail.com` e senha `admin`. Em produção, `ADMIN_INITIAL_PASSWORD` precisa ser definida como senha forte.
+> **Administrador inicial:** a conta é criada durante a inicialização quando ainda não existe uma conta com o e-mail configurado. Preencha `ADMIN_INITIAL_PASSWORD` no arquivo local `WebYugi/.env` antes de iniciar a API; não há senha padrão embutida no código.
 
 ## Tecnologias e organização
 
@@ -24,85 +24,24 @@ Backend REST do WebYugi: contas e sessões, catálogo de cartas, decks pessoais 
 
 ```text
 WebYugi/
-  Controllers/      rotas REST e validação/orquestração de requests
+  Controllers/      rotas REST, validação de entrada e respostas HTTP
   DTOs/             contratos HTTP
+  Exceptions/       erros de aplicação tipados
   Infrastructure/   AppDbContext e mapeamentos EF Core
   Migrations/       histórico versionado do schema
   Model/            entidades e enums
-  Services/         SMTP, armazenamento de imagens, migração de senhas e seed administrativo
+  Repositories/     persistência dos módulos via EF Core
+  Services/         casos de uso, regras de negócio e serviços auxiliares
   uploads/cartas/   arquivos de cartas armazenados localmente
   Program.cs        registro de serviços, autenticação, middleware e rotas
   appsettings.example.json
 ```
 
-`WebYugi.Tests/` contém a suíte automatizada de autorização administrativa e seed.
+`WebYugi.Tests/` contém testes de segurança administrativa, seed e validação de Decks.
 
-Não há camada Repository dedicada; os controllers/serviços usam `AppDbContext` diretamente.
+O backend segue a arquitetura em camadas definida em [`CODEX.md`](../CODEX.md): os controllers delegam os fluxos de conta, catálogo, Decks, favoritos e administração a services; cada módulo usa repositories para persistir dados pelo EF Core. `AppDbContext` continua sendo utilizado diretamente por componentes de infraestrutura, autorização e inicialização quando apropriado.
 
 Para detalhes do fluxo entre componentes e do modelo relacional, consulte [Arquitetura](docs/architecture/README.md) e [Banco de dados](docs/database/README.md). A [referência da API](docs/api/README.md) resume os grupos de rotas e seus limites; os contratos completos estão descritos abaixo.
-
-## Instalação e execução pela primeira vez
-
-### Pré-requisitos
-
-- .NET SDK 10.0.
-- PostgreSQL (o exemplo usa `localhost:5432`).
-- EF Core CLI 10.0.12, correspondente às dependências do projeto:
-
-```bash
-dotnet tool install --global dotnet-ef --version 10.0.12
-```
-
-### Clonar e configurar PostgreSQL
-
-```bash
-git clone https://github.com/Luca-vx/WebYugi.git
-cd WebYugi
-```
-
-Crie um usuário e o banco PostgreSQL. Exemplo executado no `psql` como usuário administrador (troque a senha pelo valor local escolhido):
-
-```sql
-CREATE USER webyugi WITH PASSWORD 'defina-uma-senha-local';
-CREATE DATABASE cartas OWNER webyugi;
-```
-
-Copie `WebYugi/appsettings.example.json` para `WebYugi/appsettings.json`. No novo arquivo, substitua `ConnectionStrings:DefaultConnection` com as credenciais locais. Alternativamente, defina `ConnectionStrings__DefaultConnection` no ambiente do processo backend. Não versione credenciais reais. O backend também aceita uma URL padrão PostgreSQL em `DATABASE_URL` (por exemplo, a URL `postgresql://...` copiada do Neon); ela tem prioridade sobre a connection string e o código converte essa URL para o formato Npgsql, exigindo TLS.
-
-O arquivo de exemplo usa o banco `cartas`, porta `5432` e placeholders de usuário/senha. Não há `.env.example`.
-
-### Aplicar migrations
-
-Na pasta raiz deste repositório:
-
-```bash
-dotnet restore WebYugi/WebYugi.csproj
-dotnet ef database update --project WebYugi/WebYugi.csproj --startup-project WebYugi/WebYugi.csproj
-```
-
-As migrations criam tabelas para usuários, cartas, decks, itens de deck, favoritos e tokens de redefinição. A aplicação **não aplica migrations automaticamente**. Um banco vazio pode ser inicializado com as migrations; cadastre cartas após iniciar a API. A migration `AddAdminRole` adiciona `IsAdmin` e `MustChangePassword` à tabela `users`, ambos com padrão `false`.
-
-Ao iniciar após aplicar migrations, o backend cria o administrador inicial se não houver conta com o e-mail configurado. Se esse e-mail já pertencer a uma conta comum, a inicialização falha com orientação para resolver a colisão manualmente. A senha é armazenada usando o mesmo `PasswordHasher` adotado no login; não é registrada em logs. A aplicação não executa migrations automaticamente.
-
-Configure opcionalmente `ADMIN_INITIAL_NAME`, `ADMIN_INITIAL_EMAIL` e `ADMIN_INITIAL_PASSWORD` no ambiente. Em desenvolvimento, os padrões são `admin`, `admin@gmail.com` e `admin`. O acesso administrativo depende somente da flag `IsAdmin` da conta no banco. Em produção, informe explicitamente uma senha forte com pelo menos 12 caracteres, letras maiúsculas e minúsculas, número e símbolo; a senha padrão é recusada.
-
-Antes de atualizar um banco já utilizado, faça backup. A migration de autenticação normaliza identificadores de contas antigas e falha se detectar nome ou e-mail duplicado após normalização; resolva os conflitos antes de repetir a operação. Ela também adiciona suporte a hashes e tokens de recuperação. Evite reverter somente o código após usuários terem migrado suas senhas: versões antigas não validam hashes.
-
-### Restaurar e iniciar
-
-```bash
-dotnet run --project WebYugi/WebYugi.csproj --launch-profile https
-```
-
-O perfil `https` escuta em `https://localhost:7146` e `http://localhost:5292`. O perfil `http` usa `http://localhost:5292`. Swagger/Swagger UI estão em `/swagger` apenas em Development. Para confiar o certificado HTTPS local, use `dotnet dev-certs https --trust`; alternativamente inicie com `--launch-profile http` para desenvolvimento local.
-
-Verificação rápida, usando o endereço HTTP local:
-
-```bash
-curl http://localhost:5292/cards
-```
-
-Uma resposta `200` com `[]` indica que a API está acessível e o banco consultável, ainda que não haja cartas cadastradas. Endpoints protegidos retornarão `401` sem cookie de sessão.
 
 ## Configuração
 
@@ -121,7 +60,7 @@ Exemplo local: `Host=localhost;Port=5432;Database=cartas;Username=webyugi;Passwo
 2. No serviço do backend no Railway, adicione `DATABASE_URL` com a URL completa copiada do Neon. O código entende `postgres://` e `postgresql://` e sempre ativa TLS. Também é possível configurar `ConnectionStrings__DefaultConnection` no formato Npgsql.
 3. Inicialize o schema no banco Neon vazio executando [`docs/database/neon-schema.sql`](docs/database/neon-schema.sql) no SQL Editor do Neon. Esse script cria as tabelas e registra as migrations atuais; assim a API não tenta recriar tabelas ao aplicar migrations depois.
 4. Cadastre `ADMIN_INITIAL_PASSWORD` forte e `ADMIN_INITIAL_EMAIL`/`ADMIN_INITIAL_NAME` como variáveis Railway. Depois, implante a API. No primeiro start, o serviço cria o administrador inicial.
-5. Teste uma rota pública como `GET /cards`. `200` (mesmo com `[]`) confirma que API e banco estão se comunicando. Confira os logs Railway caso a conexão falhe.
+5. Teste uma rota autenticada como `GET /cards`, enviando a sessão. `200` (mesmo com `[]`) confirma que API e banco estão se comunicando. Confira os logs Railway caso a conexão falhe.
 
 O Railway deve executar o backend e o Neon deve ser acessível pela internet; não use `localhost` na URL Neon. O banco e a API são serviços separados, então configure o segredo no serviço da API. Se o Neon suspender o compute por inatividade, a primeira conexão pode demorar alguns segundos. Para um banco Neon já existente com dados, não rode o SQL de banco vazio: faça backup e aplique/valide migrations em um ambiente de staging.
 
@@ -176,8 +115,8 @@ Prefixos abaixo são relativos à origem do backend (por exemplo `https://localh
 
 | Método e rota | Acesso | Parâmetros/entrada | Resposta |
 |---|---|---|---|
-| `GET /cards` | Público | Query opcionais: `search`, `type`, `attribute`, `monsterRace`, `minAttack`, `maxAttack`, `minDefense`, `maxDefense`, `minLevel`, `maxLevel`, `archetype`, `rarity`, `description` | `200` lista ordenada por nome |
-| `GET /cards/{id}` | Público | ID inteiro | `200` carta; `404` ausente |
+| `GET /cards` | Usuário autenticado | Query opcionais: `search`, `type`, `attribute`, `monsterRace`, `minAttack`, `maxAttack`, `minDefense`, `maxDefense`, `minLevel`, `maxLevel`, `archetype`, `rarity`, `description` | `200` lista ordenada por nome |
+| `GET /cards/{id}` | Usuário autenticado | ID inteiro | `200` carta; `404` ausente |
 | `POST /cards` | Administrador | Multipart: `name`, `type`, `description`; opcionais `attribute`, `monsterRace`, `level`, `attack`, `defense`, `archetype`, `rarity`, `image` | `201`; arquivo de imagem até 5 MB; `400` validação/upload inválido |
 | `PUT /cards/{id}` | Administrador | Mesmo formulário multipart | `200` carta atualizada; `404` ausente |
 | `DELETE /cards/{id}` | Administrador | ID inteiro | `204`; `409` carta referenciada em deck |
@@ -200,6 +139,7 @@ Exemplo:
 
 ```http
 GET /cards?search=Drag%C3%A3o&type=Monster&minAttack=2000
+Cookie: WebYugiAuth=<sessão autenticada>
 ```
 
 ### Decks — `/decks`
@@ -212,12 +152,12 @@ Todas as rotas exigem autenticação e verificam a propriedade do deck.
 | `GET /decks/{id}` | ID inteiro | `200` deck; `404` ausente ou de outro usuário |
 | `POST /decks` | `{ "name": "Dragões" }` | `201` deck criado |
 | `PUT /decks/{id}` | `{ "name": "Novo nome" }` | `200` deck atualizado |
-| `DELETE /decks/{id}` | ID inteiro | `204` |
-| `PATCH /decks/{deckId}/cards/{cardId}` | `{ "quantity": 1, "section": "Main" }` | `200` deck atualizado; `409` se violar limites |
-| `PUT /decks/{deckId}/cards/{cardId}?section=Main` | `{ "quantity": 2 }` | `200` deck atualizado; `409` se violar limites |
-| `DELETE /decks/{deckId}/cards/{cardId}?section=Main` | Seção opcional, padrão `Main` | `200` deck atualizado |
+| `DELETE /decks/{id}?confirmed=true` | ID inteiro e confirmação explícita | `204`; `400` se não confirmado |
+| `PATCH /decks/{deckId}/cards/{cardId}` | `{ "quantity": 1 }` | `200` deck atualizado; `409` se violar limites |
+| `PUT /decks/{deckId}/cards/{cardId}` | `{ "quantity": 2 }` | `200` deck atualizado; `409` se violar limites |
+| `DELETE /decks/{deckId}/cards/{cardId}` | — | `200` deck atualizado |
 
-Nome obrigatório com até 150 caracteres; quantidade de cópias de 1–3; seções `Main`, `Extra`, `Side`. Deck pode ser incompleto. `IsValid` informa se soma 40–60 cartas; o máximo de 60 e três cópias por carta é aplicado nas mutações.
+Nome obrigatório com até 150 caracteres; quantidade de cópias de 1–3. Cada Deck contém somente o Main Deck; não há campo de seção. Deck pode ser incompleto. `IsValid` informa se soma 40–60 cartas; o máximo de 60 e três cópias por carta é aplicado nas mutações.
 
 ### Favoritos — `/favorites`
 
@@ -233,21 +173,11 @@ Todas as rotas exigem autenticação.
 
 `AppDbContext` define as tabelas `users`, `cards`, `decks`, `deck_cards`, `user_favorite_cards` e `password_reset_tokens`. Decks/favoritos/tokens pertencem ao usuário; exclusões relacionadas usam cascade onde configurado. Cartas usadas em decks têm exclusão restrita. Imagens ficam em `WebYugi/uploads/cartas` e são expostas em `/uploads/cartas/...`.
 
-Em produção, use disco persistente para uploads (e compartilhado se houver múltiplas instâncias) ou substitua o serviço por storage apropriado. Configure proxy da aplicação para `/uploads` e API conforme sua hospedagem. No Render, crie um Persistent Disk montado em `/var/data` e defina `CARD_IMAGES_PATH=/var/data` nas variáveis do serviço da API. O backend gravará e servirá os arquivos em `/var/data/cartas`, mantendo os URLs `/uploads/cartas/...` já salvos no Neon. Sem essa configuração, o caminho padrão continua sendo `WebYugi/uploads`, que pode ser apagado em reinicializações e deploys.
+Em produção, use disco persistente para uploads (e compartilhado se houver múltiplas instâncias) ou substitua o serviço por storage apropriado. Configure proxy da aplicação para `/uploads` e API conforme sua hospedagem. No Render, o Persistent Disk exige serviço pago: abra a página **Disks** do serviço da API, crie/anexe um disco com mount path `/var/data` e faça o deploy que o Render solicitar. Depois, em **Environment**, defina `CARD_IMAGES_PATH=/var/data` e faça novo deploy. O backend gravará e servirá os arquivos em `/var/data/cartas`, mantendo os URLs `/uploads/cartas/...` já salvos no Neon. Em produção, a API agora não inicia se essa variável estiver ausente, evitando gravar imagens em um diretório temporário sem aviso. O log de inicialização informa o diretório efetivamente usado; confira se começa com o mount path do disco.
 
 Se as imagens já desapareceram, configurar o disco persistente evita novas perdas, mas não recupera os arquivos removidos. Recupere-os de uma cópia local/backup e envie novamente pelo cadastro de cartas; os registros no Neon continuam guardando apenas o caminho da imagem.
 
 O diagrama e a descrição das chaves estão em [Banco de dados](docs/database/README.md).
-
-## Limitações e diagnóstico
-
-- **Não conecta ao banco:** confirme serviço PostgreSQL, host, porta, nome do banco e connection string.
-- **Migration não aplica:** faça backup; confira conflitos de nomes/e-mails normalizados e compatibilidade da ferramenta `dotnet-ef` 10.x.
-- **API retorna 401:** autentique-se e preserve o cookie `WebYugiAuth`; Swagger/testes HTTP precisam manter cookies entre requisições.
-- **Imagem desaparece após redeploy:** o diretório de uploads não está persistido no disco de hospedagem.
-- **Sem conteúdo no catálogo:** não há seed ou importador de cartas neste repositório.
-- **Sem fluxo de duelos:** partidas online e motor de regras não estão implementados.
-- **Administrador inicial não inicia:** aplique as migrations, confirme as variáveis `ADMIN_INITIAL_*` e verifique se o e-mail inicial já pertence a uma conta comum.
 
 ## Verificação
 

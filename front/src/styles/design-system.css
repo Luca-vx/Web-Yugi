@@ -160,6 +160,7 @@ label { color: #26364d; font-size: 14px; line-height: 1.4; }
 .selected-section-heading h3 { font-size: 11px; }
 .selected-section-heading span, .selected-card-info small { color: #58677b; font-size: 10px; }
 .selected-card-info strong { color: #26364d; font-size: 12px; }
+.selected-card-list { margin-top: 18px; }
 .quantity-control button { width: 40px; height: 40px; }
 .quantity-control span { min-width: 28px; font-size: 12px; }
 .remove-card-button { width: 40px; height: 40px; }
@@ -198,6 +199,23 @@ label { color: #26364d; font-size: 14px; line-height: 1.4; }
   box-shadow: 0 24px 80px rgb(9 23 43 / 28%);
 }
 .card-details-dialog::backdrop { background: rgb(12 22 37 / 64%); backdrop-filter: blur(2px); }
+.delete-deck-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-width: 460px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 80px rgb(9 23 43 / 28%);
+}
+.delete-deck-dialog::backdrop { background: rgb(12 22 37 / 64%); backdrop-filter: blur(2px); }
+.delete-deck-dialog-content { padding: clamp(22px, 5vw, 32px); }
+.delete-deck-dialog-content h2 { margin: 8px 0; color: var(--ink); font: 600 24px/1.2 var(--display); }
+.delete-deck-dialog-content p { margin: 0; color: var(--muted); line-height: 1.6; }
+.delete-deck-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.delete-deck-confirm { background: var(--danger); color: #fff; }
+.delete-deck-confirm:hover:not(:disabled) { background: #8f2432; }
 .card-details-content { padding: clamp(18px, 4vw, 32px); }
 .card-details-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .card-details-header h2 { margin: 6px 0 0; color: var(--ink); font: 600 clamp(21px, 3vw, 29px)/1.2 var(--display); }

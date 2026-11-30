@@ -15,7 +15,10 @@ export function AppShell({ children, title, userName, isAdmin = false, adminMode
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem("webyugi-sidebar-collapsed") === "true"; }
-    catch { return false; }
+    catch (error) {
+      console.warn("Não foi possível ler a preferência de navegação do armazenamento local.", error);
+      return false;
+    }
   });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -52,7 +55,11 @@ export function AppShell({ children, title, userName, isAdmin = false, adminMode
 
   function toggleSidebar() {
     setCollapsed(value => {
-      try { localStorage.setItem("webyugi-sidebar-collapsed", String(!value)); } catch { /* O menu continua funcional sem persistência local. */ }
+      try {
+        localStorage.setItem("webyugi-sidebar-collapsed", String(!value));
+      } catch (error) {
+        console.warn("A preferência de navegação não pôde ser salva; o menu continua funcional nesta sessão.", error);
+      }
       return !value;
     });
   }

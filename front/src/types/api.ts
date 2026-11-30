@@ -35,14 +35,11 @@ export interface CardDto {
   monsterRace?: string | null;
 }
 
-export type DeckSection = "Main" | "Extra" | "Side";
-
 export interface DeckCardDto {
   cardId: number;
   name: string;
   imageUrl?: string | null;
   quantity: number;
-  section: DeckSection;
 }
 
 export interface DeckDto {

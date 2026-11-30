@@ -1,5 +1,5 @@
 -- Schema for a new Neon PostgreSQL database.
--- Mirrors the current EF Core migrations through AddAdminRole.
+-- Mirrors the current EF Core migrations through RemoveDeckSections.
 -- Run once in Neon SQL Editor or with psql against an empty database.
 
 BEGIN;
@@ -53,7 +53,6 @@ CREATE TABLE deck_cards (
     "DeckId" integer NOT NULL,
     "CardId" integer NOT NULL,
     "Quantity" integer NOT NULL,
-    "Section" character varying(16) NOT NULL,
     CONSTRAINT "CK_deck_cards_Quantity" CHECK ("Quantity" > 0),
     CONSTRAINT "FK_deck_cards_cards_CardId" FOREIGN KEY ("CardId") REFERENCES cards ("Id") ON DELETE RESTRICT,
     CONSTRAINT "FK_deck_cards_decks_DeckId" FOREIGN KEY ("DeckId") REFERENCES decks ("Id") ON DELETE CASCADE
@@ -85,7 +84,7 @@ CREATE INDEX "IX_cards_Name" ON cards ("Name");
 CREATE INDEX "IX_cards_Type" ON cards ("Type");
 CREATE INDEX "IX_decks_UserId" ON decks ("UserId");
 CREATE INDEX "IX_deck_cards_CardId" ON deck_cards ("CardId");
-CREATE UNIQUE INDEX "IX_deck_cards_DeckId_CardId_Section" ON deck_cards ("DeckId", "CardId", "Section");
+CREATE UNIQUE INDEX "IX_deck_cards_DeckId_CardId" ON deck_cards ("DeckId", "CardId");
 CREATE INDEX "IX_user_favorite_cards_CardId" ON user_favorite_cards ("CardId");
 CREATE UNIQUE INDEX "IX_password_reset_tokens_TokenHash" ON password_reset_tokens ("TokenHash");
 CREATE INDEX "IX_password_reset_tokens_UserId_ExpiresAt" ON password_reset_tokens ("UserId", "ExpiresAt");
@@ -95,6 +94,7 @@ INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES
     ('20261021150647_CriarTabelasCards', '10.0.12'),
     ('20261106204211_AddUserFavoriteCards', '10.0.12'),
     ('20261108210325_HardenAuthentication', '10.0.12'),
-    ('20261120174307_AddAdminRole', '10.0.12');
+    ('20261120174307_AddAdminRole', '10.0.12'),
+    ('20261130120000_RemoveDeckSections', '10.0.12');
 
 COMMIT;

@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using WebYugi.Model.Enums;
 
 namespace WebYugi.DTOs;
 
@@ -20,7 +19,6 @@ public sealed class AddDeckCardRequest
     [Range(1, 3)]
     public int Quantity { get; set; } = 1;
 
-    public DeckSection Section { get; set; } = DeckSection.Main;
 }
 
 public sealed class UpdateDeckCardQuantityRequest
@@ -29,7 +27,7 @@ public sealed class UpdateDeckCardQuantityRequest
     public int Quantity { get; set; }
 }
 
-public sealed record DeckCardDto(int CardId, string Name, string? ImageUrl, int Quantity, DeckSection Section);
+public sealed record DeckCardDto(int CardId, string Name, string? ImageUrl, int Quantity);
 
 public sealed record DeckDto(
     int Id,

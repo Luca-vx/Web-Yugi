@@ -1,21 +1,16 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ApiError } from "../../../lib/api/client";
 import { AppShell } from "../../dashboard/components/AppShell";
 import { authApi, cardsApi, decksApi } from "../../../lib/api/endpoints";
-import type { CardDto, DeckCardDto, DeckDto, DeckSection, UserDto } from "../../../types/api";
+import type { CardDto, DeckCardDto, DeckDto, UserDto } from "../../../types/api";
 
-const sections: { value: DeckSection; label: string }[] = [
-  { value: "Main", label: "Principal" },
-  { value: "Extra", label: "Extra" },
-  { value: "Side", label: "Side" },
-];
 const types = ["Monster", "Spell", "Trap"];
 const attributes = ["Dark", "Light", "Earth", "Water", "Fire", "Wind", "Divine"];
 const races = ["Aqua", "Beast", "BeastWarrior", "CreatorGod", "Cyberse", "Dinosaur", "DivineBeast", "Dragon", "Fairy", "Fiend", "Fish", "Illusion", "Insect", "Machine", "Plant", "Psychic", "Pyro", "Reptile", "Rock", "SeaSerpent", "Spellcaster", "Thunder", "Warrior", "WingedBeast", "Wyrm", "Zombie"];
 const labels: Record<string, string> = { Monster: "Monstro", Spell: "Magia", Trap: "Armadilha", Dark: "Trevas", Light: "Luz", Earth: "Terra", Water: "Água", Fire: "Fogo", Wind: "Vento", Divine: "Divino", BeastWarrior: "Fera-Guerreira", CreatorGod: "Deus Criador", DivineBeast: "Besta Divina", SeaSerpent: "Serpente Marinha", Spellcaster: "Mago", WingedBeast: "Fera Alada" };
 const label = (value: string) => labels[value] ?? value;
-const entryKey = (cardId: number, section: DeckSection) => `${cardId}:${section}`;
+const entryKey = (cardId: number) => String(cardId);
 const entriesFrom = (deck: DeckDto): DeckCardDto[] => deck.cards.map(item => ({ ...item }));
 const totalOf = (entries: DeckCardDto[]) => entries.reduce((total, entry) => total + entry.quantity, 0);
 
@@ -31,17 +26,29 @@ export function DeckBuilderPage() {
   const [type, setType] = useState("");
   const [attribute, setAttribute] = useState("");
   const [monsterRace, setMonsterRace] = useState("");
-  const [addSection, setAddSection] = useState<DeckSection>("Main");
   const [newDeckName, setNewDeckName] = useState("");
   const [loading, setLoading] = useState(true);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  const cancelDeleteButtonRef = useRef<HTMLButtonElement>(null);
 
   const activeDeck = decks.find(deck => deck.id === activeId) ?? null;
   const count = totalOf(draftCards);
-  const dirty = Boolean(activeDeck && (draftName.trim() !== activeDeck.name || JSON.stringify([...draftCards].sort((a, b) => entryKey(a.cardId, a.section).localeCompare(entryKey(b.cardId, b.section)))) !== JSON.stringify([...activeDeck.cards].sort((a, b) => entryKey(a.cardId, a.section).localeCompare(entryKey(b.cardId, b.section))))));
+  const dirty = Boolean(activeDeck && (draftName.trim() !== activeDeck.name || JSON.stringify([...draftCards].sort((a, b) => a.cardId - b.cardId)) !== JSON.stringify([...activeDeck.cards].sort((a, b) => a.cardId - b.cardId))));
+
+  useEffect(() => {
+    const dialog = deleteDialogRef.current;
+    if (!dialog) return;
+    if (deleteConfirmationOpen && !dialog.open) {
+      dialog.showModal();
+      cancelDeleteButtonRef.current?.focus();
+    }
+    if (!deleteConfirmationOpen && dialog.open) dialog.close();
+  }, [deleteConfirmationOpen]);
 
   useEffect(() => {
     let active = true;
@@ -106,20 +113,20 @@ export function DeckBuilderPage() {
     const copies = draftCards.filter(item => item.cardId === card.id).reduce((sum, item) => sum + item.quantity, 0);
     if (copies >= 3) { setError("O limite de três cópias desta carta por deck foi atingido."); return; }
     setDraftCards(current => {
-      const key = entryKey(card.id, addSection);
-      const existing = current.find(item => entryKey(item.cardId, item.section) === key);
+      const key = entryKey(card.id);
+      const existing = current.find(item => entryKey(item.cardId) === key);
       return existing
-        ? current.map(item => entryKey(item.cardId, item.section) === key ? { ...item, quantity: item.quantity + 1 } : item)
-        : [...current, { cardId: card.id, name: card.name, imageUrl: card.imageUrl, quantity: 1, section: addSection }];
+        ? current.map(item => entryKey(item.cardId) === key ? { ...item, quantity: item.quantity + 1 } : item)
+        : [...current, { cardId: card.id, name: card.name, imageUrl: card.imageUrl, quantity: 1 }];
     });
   }
 
   function adjustCard(item: DeckCardDto, delta: number) {
     if (delta > 0 && count >= 60) return;
     if (delta > 0 && draftCards.filter(card => card.cardId === item.cardId).reduce((sum, card) => sum + card.quantity, 0) >= 3) return;
-    const key = entryKey(item.cardId, item.section);
+    const key = entryKey(item.cardId);
     setDraftCards(current => current.flatMap(card => {
-      if (entryKey(card.cardId, card.section) !== key) return [card];
+      if (entryKey(card.cardId) !== key) return [card];
       const quantity = card.quantity + delta;
       return quantity > 0 ? [{ ...card, quantity }] : [];
     }));
@@ -131,20 +138,19 @@ export function DeckBuilderPage() {
     setBusy(true); setError(""); setNotice("");
     try {
       if (draftName.trim() !== activeDeck.name) await decksApi.rename(activeDeck.id, draftName.trim());
-      const before = new Map(activeDeck.cards.map(item => [entryKey(item.cardId, item.section), item]));
-      const after = new Map(draftCards.map(item => [entryKey(item.cardId, item.section), item]));
+      const before = new Map(activeDeck.cards.map(item => [entryKey(item.cardId), item]));
+      const after = new Map(draftCards.map(item => [entryKey(item.cardId), item]));
       const allKeys = new Set([...before.keys(), ...after.keys()]);
       for (const key of allKeys) {
         const oldEntry = before.get(key);
         const newEntry = after.get(key);
         const cardId = newEntry?.cardId ?? oldEntry!.cardId;
-        const section = newEntry?.section ?? oldEntry!.section;
         if (oldEntry && newEntry && oldEntry.quantity !== newEntry.quantity) {
-          await decksApi.setCardQuantity(activeDeck.id, cardId, section, newEntry.quantity);
+          await decksApi.setCardQuantity(activeDeck.id, cardId, newEntry.quantity);
         } else if (!oldEntry && newEntry) {
-          await decksApi.addCard(activeDeck.id, cardId, newEntry.quantity, section);
+          await decksApi.addCard(activeDeck.id, cardId, newEntry.quantity);
         } else if (oldEntry && !newEntry) {
-          await decksApi.removeCard(activeDeck.id, cardId, section);
+          await decksApi.removeCard(activeDeck.id, cardId);
         }
       }
       const fresh = await decksApi.list();
@@ -155,15 +161,24 @@ export function DeckBuilderPage() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível salvar as alterações.");
       // Atualiza a base persistida; o rascunho permanece para que o usuário possa tentar novamente.
-      try { setDecks(await decksApi.list()); } catch { /* Mantém a mensagem original e o rascunho. */ }
+      try {
+        setDecks(await decksApi.list());
+      } catch (refreshError) {
+        console.error("Não foi possível atualizar a lista de Decks após a falha ao salvar.", refreshError);
+      }
     } finally { setBusy(false); }
   }
 
+  function requestDeckDeletion() {
+    if (activeDeck && !busy) setDeleteConfirmationOpen(true);
+  }
+
   async function deleteDeck() {
-    if (!activeDeck || !window.confirm(`Excluir o deck “${activeDeck.name}”? Esta ação não pode ser desfeita.`)) return;
+    if (!activeDeck || busy) return;
+    setDeleteConfirmationOpen(false);
     setBusy(true); setError(""); setNotice("");
     try {
-      await decksApi.delete(activeDeck.id);
+      await decksApi.delete(activeDeck.id, true);
       const remaining = decks.filter(deck => deck.id !== activeDeck.id);
       setDecks(remaining);
       if (remaining.length) selectDeck(remaining[0]);
@@ -181,16 +196,27 @@ export function DeckBuilderPage() {
         {error && <p className="builder-message builder-error" role="alert">{error}</p>}{notice && <p className="builder-message builder-success" role="status">{notice}</p>}
         {decks.length > 0 && <nav className="deck-tabs" aria-label="Seus decks">{decks.map(deck => <button type="button" key={deck.id} className={`deck-tab ${deck.id === activeId ? "selected" : ""}`} aria-pressed={deck.id === activeId} onClick={() => selectDeck(deck)}>{deck.name}<span>{deck.cardCount}/60 cartas</span></button>)}</nav>}
         {activeDeck ? <>
-          <section className="builder-overview panel"><div className="builder-name"><label htmlFor="deck-name">Nome do deck</label><input id="deck-name" value={draftName} onChange={event => setDraftName(event.target.value)} maxLength={150} required /></div><div className="progress-summary"><div className="progress-caption"><strong>{count}<span>/60</span></strong><span className={`validity-pill ${count >= 40 && count <= 60 ? "valid" : "incomplete"}`}>{count >= 40 ? "Deck válido" : count === 39 ? "Falta 1 carta para o mínimo" : `Faltam ${40 - count} cartas para o mínimo`}</span></div><div className="progress-track" role="progressbar" aria-label="Progresso do deck" aria-valuemin={0} aria-valuemax={60} aria-valuenow={count} aria-valuetext={`${count} de 60 cartas. ${count >= 40 ? "Deck válido" : `Faltam ${40 - count} cartas para o mínimo.`}`}><span style={{ width: `${Math.min(100, count / 60 * 100)}%` }} /></div><div className="progress-labels"><span>0 cartas</span><span>Mínimo: 40</span><span>Máximo: 60</span></div></div><div className="builder-actions"><button type="button" className="button button-primary" onClick={() => void saveChanges()} disabled={busy || !dirty || !draftName.trim()}>{busy ? "Salvando…" : "Salvar alterações"}</button><button type="button" className="delete-deck-button" onClick={() => void deleteDeck()} disabled={busy}>Excluir deck</button></div></section>
-          <div className="builder-columns"><section className="panel builder-catalog"><div className="builder-section-heading"><div><span className="eyebrow">BIBLIOTECA</span><h2>Catálogo de cartas</h2><p className="muted">Adicione cartas existentes ao seu deck.</p></div><span className="count-pill">{cards.length}</span></div><div className="catalog-filters"><label className="search-filter"><span>Pesquisar carta</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Nome da carta" /></label><label><span>Tipo</span><select value={type} onChange={event => setType(event.target.value)}><option value="">Todos</option>{types.map(value => <option key={value} value={value}>{label(value)}</option>)}</select></label><label><span>Atributo</span><select value={attribute} onChange={event => setAttribute(event.target.value)}><option value="">Todos</option>{attributes.map(value => <option key={value} value={value}>{label(value)}</option>)}</select></label><label><span>Raça</span><select value={monsterRace} onChange={event => setMonsterRace(event.target.value)}><option value="">Todas</option>{races.map(value => <option key={value} value={value}>{label(value)}</option>)}</select></label><label><span>Adicionar em</span><select value={addSection} onChange={event => setAddSection(event.target.value as DeckSection)}>{sections.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label></div>
+          <section className="builder-overview panel"><div className="builder-name"><label htmlFor="deck-name">Nome do deck</label><input id="deck-name" value={draftName} onChange={event => setDraftName(event.target.value)} maxLength={150} required /></div><div className="progress-summary"><div className="progress-caption"><strong>{count}<span>/60</span></strong><span className={`validity-pill ${count >= 40 && count <= 60 ? "valid" : "incomplete"}`}>{count >= 40 ? "Deck válido" : count === 39 ? "Falta 1 carta para o mínimo" : `Faltam ${40 - count} cartas para o mínimo`}</span></div><div className="progress-track" role="progressbar" aria-label="Progresso do deck" aria-valuemin={0} aria-valuemax={60} aria-valuenow={count} aria-valuetext={`${count} de 60 cartas. ${count >= 40 ? "Deck válido" : `Faltam ${40 - count} cartas para o mínimo.`}`}><span style={{ width: `${Math.min(100, count / 60 * 100)}%` }} /></div><div className="progress-labels"><span>0 cartas</span><span>Mínimo: 40</span><span>Máximo: 60</span></div></div><div className="builder-actions"><button type="button" className="button button-primary" onClick={() => void saveChanges()} disabled={busy || !dirty || !draftName.trim()}>{busy ? "Salvando…" : "Salvar alterações"}</button><button type="button" className="delete-deck-button" onClick={requestDeckDeletion} disabled={busy}>Excluir deck</button></div></section>
+          <div className="builder-columns"><section className="panel builder-catalog"><div className="builder-section-heading"><div><span className="eyebrow">BIBLIOTECA</span><h2>Catálogo de cartas</h2><p className="muted">Adicione cartas existentes ao seu deck.</p></div><span className="count-pill">{cards.length}</span></div><div className="catalog-filters"><label className="search-filter"><span>Pesquisar carta</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Nome da carta" /></label><label><span>Tipo</span><select value={type} onChange={event => setType(event.target.value)}><option value="">Todos</option>{types.map(value => <option key={value} value={value}>{label(value)}</option>)}</select></label><label><span>Atributo</span><select value={attribute} onChange={event => setAttribute(event.target.value)}><option value="">Todos</option>{attributes.map(value => <option key={value} value={value}>{label(value)}</option>)}</select></label><label><span>Raça</span><select value={monsterRace} onChange={event => setMonsterRace(event.target.value)}><option value="">Todas</option>{races.map(value => <option key={value} value={value}>{label(value)}</option>)}</select></label></div>
             <div className="builder-card-list">{catalogLoading ? <div className="empty-state">Buscando cartas…</div> : cards.length === 0 ? <div className="empty-state">Nenhuma carta encontrada com esses filtros.</div> : cards.map(card => {
               const copies = draftCards.filter(item => item.cardId === card.id).reduce((sum, item) => sum + item.quantity, 0);
               return <article className="builder-catalog-card" key={card.id}><div className="builder-card-image">{card.imageUrl ? <img src={card.imageUrl} alt={card.name} loading="lazy" /> : <span aria-hidden="true">▧</span>}</div><div className="builder-card-info"><div className="builder-card-title"><h3>{card.name}</h3><span className="type-tag">{label(card.type)}</span></div><p>{[card.archetype, card.attribute && label(card.attribute), card.monsterRace && label(card.monsterRace), card.level != null && `Nível ${card.level}`, card.attack != null && `ATK ${card.attack}`, card.defense != null && `DEF ${card.defense}`, card.rarity].filter(Boolean).join(" · ") || card.description}</p><span className="catalog-copy-count">{copies}/3 cópias no deck</span></div><button className="add-card-button" onClick={() => addCard(card)} disabled={count >= 60 || copies >= 3 || busy} aria-label={`Adicionar ${card.name}`}>＋</button></article>;
             })}</div>
           </section>
-          <section className="panel selected-cards"><div className="builder-section-heading"><div><span className="eyebrow">SEU DECK</span><h2>Cartas selecionadas</h2><p className="muted">Ajuste cópias e organize por seção.</p></div><span className="count-pill">{count}</span></div>{draftCards.length === 0 ? <div className="selected-empty"><span>✦</span><strong>Seu deck começa aqui</strong><p>Encontre uma carta no catálogo e adicione à lista.</p></div> : sections.filter(section => draftCards.some(item => item.section === section.value)).map(section => <div className="selected-section" key={section.value}><div className="selected-section-heading"><h3>{section.label}</h3><span>{draftCards.filter(item => item.section === section.value).reduce((sum, item) => sum + item.quantity, 0)} cartas</span></div>{draftCards.filter(item => item.section === section.value).map(item => <article className="selected-card-row" key={entryKey(item.cardId, item.section)}><div className="selected-card-image">{item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <span>▧</span>}</div><div className="selected-card-info"><strong>{item.name}</strong><small>{sections.find(value => value.value === item.section)?.label}</small></div><div className="quantity-control"><button onClick={() => adjustCard(item, -1)} disabled={busy} aria-label={`Diminuir ${item.name}`}>−</button><span>{item.quantity}</span><button onClick={() => adjustCard(item, 1)} disabled={busy || count >= 60 || draftCards.filter(card => card.cardId === item.cardId).reduce((sum, card) => sum + card.quantity, 0) >= 3} aria-label={`Aumentar ${item.name}`}>＋</button></div><button className="remove-card-button" onClick={() => setDraftCards(current => current.filter(card => entryKey(card.cardId, card.section) !== entryKey(item.cardId, item.section)))} disabled={busy} aria-label={`Remover ${item.name}`}>×</button></article>)}</div>)}<div className="selected-footer"><span>Quantidade total</span><strong>{count} / 60</strong></div></section>
+          <section className="panel selected-cards"><div className="builder-section-heading"><div><span className="eyebrow">MAIN DECK</span><h2>Cartas selecionadas</h2><p className="muted">Ajuste a quantidade de cada carta.</p></div><span className="count-pill">{count}</span></div>{draftCards.length === 0 ? <div className="selected-empty"><span>✦</span><strong>Seu deck começa aqui</strong><p>Encontre uma carta no catálogo e adicione à lista.</p></div> : <div className="selected-card-list">{draftCards.map(item => <article className="selected-card-row" key={entryKey(item.cardId)}><div className="selected-card-image">{item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <span>▧</span>}</div><div className="selected-card-info"><strong>{item.name}</strong><small>Main Deck</small></div><div className="quantity-control"><button onClick={() => adjustCard(item, -1)} disabled={busy} aria-label={`Diminuir ${item.name}`}>−</button><span>{item.quantity}</span><button onClick={() => adjustCard(item, 1)} disabled={busy || count >= 60 || draftCards.filter(card => card.cardId === item.cardId).reduce((sum, card) => sum + card.quantity, 0) >= 3} aria-label={`Aumentar ${item.name}`}>＋</button></div><button className="remove-card-button" onClick={() => setDraftCards(current => current.filter(card => entryKey(card.cardId) !== entryKey(item.cardId)))} disabled={busy} aria-label={`Remover ${item.name}`}>×</button></article>)}</div>}<div className="selected-footer"><span>Total no Main Deck</span><strong>{count} / 60</strong></div></section>
           </div>
         </> : <section className="panel no-decks-state"><span className="panel-icon">✦</span><h2>Crie seu primeiro deck</h2><p>Escolha um nome acima para abrir sua área de montagem e começar pelo catálogo.</p></section>}
+        <dialog ref={deleteDialogRef} className="delete-deck-dialog" role="alertdialog" aria-labelledby="delete-deck-title" aria-describedby="delete-deck-description" onCancel={event => { event.preventDefault(); setDeleteConfirmationOpen(false); }} onClose={() => setDeleteConfirmationOpen(false)}>
+          <div className="delete-deck-dialog-content">
+            <span className="eyebrow">CONFIRMAÇÃO NECESSÁRIA</span>
+            <h2 id="delete-deck-title">Excluir este Deck?</h2>
+            <p id="delete-deck-description">O Deck “{activeDeck?.name}” será removido permanentemente. Esta ação não pode ser desfeita.</p>
+            <div className="delete-deck-dialog-actions">
+              <button ref={cancelDeleteButtonRef} type="button" className="button button-secondary" onClick={() => setDeleteConfirmationOpen(false)}>Cancelar</button>
+              <button type="button" className="button delete-deck-confirm" onClick={() => void deleteDeck()} disabled={busy}>Excluir Deck</button>
+            </div>
+          </div>
+        </dialog>
       </div>
   </AppShell>;
 }

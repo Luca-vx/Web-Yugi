@@ -1,8 +1,6 @@
 # WebYugi Frontend
 
-Single Page Application (SPA) do WebYugi para cadastro e login, consulta do catálogo, favoritos, gerenciamento de perfil e montagem de decks. A interface consome a API ASP.NET Core mantida no repositório [WebYugi](https://github.com/Luca-vx/WebYugi).
-
-> A aplicação não possui duelos online ou motor de partidas. A recuperação de senha existe na API, mas a tela frontend correspondente ainda não está implementada.
+Single Page Application (SPA) do WebYugi para cadastro e login, consulta do catálogo, favoritos, gerenciamento de perfil e montagem de Decks. O frontend fica na pasta `front/` deste repositório e consome a API ASP.NET Core do projeto.
 
 ## Funcionalidades implementadas
 
@@ -10,12 +8,12 @@ Single Page Application (SPA) do WebYugi para cadastro e login, consulta do cat�
 - Área autenticada com dashboard, catálogo, conta e montador de decks.
 - Autenticação baseada em cookie HTTP-only da API; a interface valida sessão via `/users/me`.
 - Busca e filtros do catálogo, detalhes da carta e alternância de favoritos.
-- Exibição de decks do usuário, criação/renomeação/exclusão, inclusão/remoção/ajuste de cartas e organização por seção.
+- Exibição de Decks do usuário, criação/renomeação/exclusão, inclusão/remoção/ajuste de cartas no Main Deck.
 - Atualização de nome/e-mail e troca de senha usando senha atual.
 - Painel administrativo integrado, com proteção de rotas, gestão de usuários e CRUD do catálogo de cartas.
 - Estados de carregamento, erros, layout responsivo e recursos de acessibilidade.
 
-O painel só é exibido para usuários que `/users/me` identifica como administradores. A API não oferece promoção/revogação de administradores, ativação de contas nem exclusão administrativa de usuários; essas ações não são simuladas na interface. A recuperação de senha existe na API, mas a tela frontend correspondente ainda não está implementada.
+O painel só é exibido para usuários que `/users/me` identifica como administradores. A API não oferece promoção/revogação de administradores, ativação de contas nem exclusão administrativa de usuários; essas ações não são simuladas na interface. A recuperação de senha existe na API, mas a página correspondente ainda não está implementada no frontend.
 
 ## Tecnologias
 
@@ -57,16 +55,16 @@ vitest.config.ts               configuração dos testes de frontend
 - npm incluído com Node.js.
 - API WebYugi em execução e PostgreSQL configurado. Consulte o README do repositório backend para migrations, conexão e SMTP.
 
-### Clonar
+### Obter o projeto
 
-O frontend é mantido em repositório Git separado do backend:
+O frontend está na pasta `front/` do repositório principal. Para clonar o projeto e entrar nela:
 
 ```bash
-git clone https://github.com/Luca-vx/WebYugi---front.git WebYugi_front
-cd WebYugi_front
+git clone https://github.com/Luca-vx/Web-Yugi.git
+cd Web-Yugi/front
 ```
 
-Em outro diretório, clone e inicie o backend conforme seu README. Por padrão, o proxy frontend espera a API em `https://localhost:7146`.
+Por padrão, o proxy do frontend espera a API em `https://localhost:7146`. Configure e inicie o backend seguindo o [README do projeto](../back/README.md).
 
 ### Instalar dependências e iniciar
 
@@ -83,7 +81,7 @@ O frontend usa o cookie HttpOnly de sessão retornado pela API e inclui credenci
 
 ## Configuração da API
 
-Não existe `.env.example` e a interface não guarda credenciais ou tokens em arquivo. O Vite carrega `WEBYUGI_API_TARGET` do ambiente ou de `.env.local` na raiz do frontend.
+O frontend não tem um `.env.example` próprio e não armazena credenciais ou tokens em arquivo. O Vite carrega `WEBYUGI_API_TARGET` do ambiente ou de `.env.local` na raiz de `front/`.
 
 Valor padrão definido em `vite.config.ts`:
 
@@ -137,9 +135,9 @@ As listas de usuários e cartas usam paginação visual no cliente porque os end
 
 ## Deploy no Vercel
 
-O projeto pode ser publicado como SPA estática no Vercel. Na configuração do projeto, selecione `front` como Root Directory se o repositório conectado incluir também o backend. Use `npm run build` como Build Command e `dist` como Output Directory; o Vercel normalmente detecta esses valores para Vite.
+O projeto pode ser publicado como SPA estática. Se o repositório completo estiver conectado ao Vercel, configure `front` como Root Directory, `npm run build` como Build Command e `dist` como Output Directory.
 
-Cadastre a variável `WEBYUGI_API_URL` no projeto Vercel para os ambientes Production e Preview. O valor deve ser somente a origem HTTPS pública da API Render, por exemplo `https://seu-servico.onrender.com`, sem caminho, query ou barra final. A configuração em `vercel.ts` cria rewrites para `/api/*` e `/uploads/*`, encaminhando-os ao backend, e deixa as demais rotas para o fallback SPA. A variável é usada na configuração do deploy e não é embutida no JavaScript do navegador.
+O arquivo `vercel.ts` declara rewrites para `/api/*` e `/uploads/*`, além do fallback da SPA. Ele exige `WEBYUGI_API_URL` com a origem HTTPS pública do backend, sem caminho, query ou barra final. O build local (`npm run build`) executa TypeScript e Vite; ele não valida se a configuração `vercel.ts` foi aplicada pelo provedor. Confirme os rewrites e a variável no projeto de deploy.
 
 As chamadas da interface continuam na origem Vercel, inclusive o cookie HttpOnly, então o navegador não precisa fazer chamadas cross-origin diretamente ao Render. O backend não requer CORS para essa topologia. Imagens carregadas por usuários continuam dependendo de armazenamento persistente no backend; o proxy apenas encaminha as requisições.
 
@@ -151,7 +149,7 @@ Build de produção (inclui checagem TypeScript):
 npm run build
 ```
 
-Testes automatizados de rotas, menu e contratos administrativos:
+Testes automatizados do frontend com Vitest (rotas, acesso administrativo, navegação e confirmação de exclusão de Decks):
 
 ```bash
 npm test
@@ -163,7 +161,7 @@ Serve o build localmente para revisão:
 npm run preview
 ```
 
-O preview usa a porta `4173` e também tem proxy configurado para desenvolvimento local. No deploy de produção no Vercel, o encaminhamento de `/api` e `/uploads` é feito pelos rewrites definidos em `vercel.ts`.
+O preview usa a porta `4173` e também tem proxy configurado para desenvolvimento local. O encaminhamento em produção depende da configuração de rewrites do provedor, descrita acima.
 
 ## Solução de problemas
 
@@ -182,4 +180,4 @@ npm ci
 npm run build
 ```
 
-O build executa `tsc -b` e gera os arquivos em `dist/`. Isso verifica compilação e tipos; a interação completa precisa de backend e banco disponíveis. Não há suite de testes automatizados configurada neste repositório.
+O build executa `tsc -b` e gera os arquivos em `dist/`. Isso verifica compilação e tipos; a interação completa precisa de backend e banco disponíveis. A suíte automatizada pode ser executada com `npm test`.

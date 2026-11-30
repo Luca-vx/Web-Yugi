@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using WebYugi.Infrastructure;
 using WebYugi.Model;
+using WebYugi.Repositories;
 
 namespace WebYugi.Services;
 
@@ -33,18 +32,15 @@ public sealed class LegacyPasswordMigrationService(
     private async Task<int> MigrateBatchAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
         var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Users>>();
-        var legacyUsers = await db.Users.AsNoTracking().Where(user => !user.SenhaHashed)
-            .OrderBy(user => user.Id).Take(50).ToListAsync(cancellationToken);
+        var legacyUsers = await users.GetLegacyPasswordBatchAsync(50, cancellationToken);
         var migrated = 0;
         foreach (var user in legacyUsers)
         {
             var oldPassword = user.Senha;
             var hash = passwordHasher.HashPassword(user, oldPassword);
-            migrated += await db.Users.Where(candidate => candidate.Id == user.Id && !candidate.SenhaHashed && candidate.Senha == oldPassword)
-                .ExecuteUpdateAsync(update => update.SetProperty(candidate => candidate.Senha, hash)
-                    .SetProperty(candidate => candidate.SenhaHashed, true), cancellationToken);
+            migrated += await users.UpdateLegacyPasswordAsync(user.Id, oldPassword, hash, cancellationToken);
         }
         if (migrated > 0) logger.LogInformation("Migrated {Count} legacy password record(s) to password hashes.", migrated);
         return migrated;

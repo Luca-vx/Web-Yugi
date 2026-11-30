@@ -141,11 +141,6 @@ namespace WebYugi.Infrastructure
             {
                 entity.HasKey(dc => dc.Id);
 
-                entity.Property(dc => dc.Section)
-                    .HasConversion<string>()
-                    .HasMaxLength(16)
-                    .IsRequired();
-
                 entity.HasOne(dc => dc.Deck)
                     .WithMany(d => d.DeckCards)
                     .HasForeignKey(dc => dc.DeckId)
@@ -156,9 +151,9 @@ namespace WebYugi.Infrastructure
                     .HasForeignKey(dc => dc.CardId)
                     .OnDelete(DeleteBehavior.Restrict);
 
-                entity.HasIndex(dc => new { dc.DeckId, dc.CardId, dc.Section })
+                entity.HasIndex(dc => new { dc.DeckId, dc.CardId })
                     .IsUnique()
-                    .HasDatabaseName("IX_deck_cards_DeckId_CardId_Section");
+                    .HasDatabaseName("IX_deck_cards_DeckId_CardId");
 
                 entity.ToTable(t =>
                     t.HasCheckConstraint("CK_deck_cards_Quantity", "\"Quantity\" > 0"));

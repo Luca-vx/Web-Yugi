@@ -55,13 +55,6 @@ namespace WebYugi.Model.Enums
         Trap
     }
 
-    public enum DeckSection
-    {
-        Main,
-        Extra,
-        Side
-    }
-
     public enum RestrictionStatus
     {
         Forbidden,

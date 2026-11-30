@@ -1,4 +1,4 @@
-import type { CardDto, DeckDto, DeckSection, LoginRequest, SignupRequest, UpdateProfileRequest, UserDto } from "../../types/api";
+import type { CardDto, DeckDto, LoginRequest, SignupRequest, UpdateProfileRequest, UserDto } from "../../types/api";
 import { apiRequest } from "./client";
 
 export const authApi = {
@@ -41,14 +41,14 @@ export const decksApi = {
   list: () => apiRequest<DeckDto[]>("/decks"),
   create: (name: string) => apiRequest<DeckDto>("/decks", { method: "POST", body: JSON.stringify({ name }) }),
   rename: (id: number, name: string) => apiRequest<DeckDto>(`/decks/${id}`, { method: "PUT", body: JSON.stringify({ name }) }),
-  delete: (id: number) => apiRequest<void>(`/decks/${id}`, { method: "DELETE" }),
-  addCard: (deckId: number, cardId: number, quantity: number, section: DeckSection) => apiRequest<DeckDto>(
-    `/decks/${deckId}/cards/${cardId}`, { method: "PATCH", body: JSON.stringify({ quantity, section }) },
+  delete: (id: number, confirmed: boolean) => apiRequest<void>(`/decks/${id}?confirmed=${confirmed}`, { method: "DELETE" }),
+  addCard: (deckId: number, cardId: number, quantity: number) => apiRequest<DeckDto>(
+    `/decks/${deckId}/cards/${cardId}`, { method: "PATCH", body: JSON.stringify({ quantity }) },
   ),
-  setCardQuantity: (deckId: number, cardId: number, section: DeckSection, quantity: number) => apiRequest<DeckDto>(
-    `/decks/${deckId}/cards/${cardId}?section=${section}`, { method: "PUT", body: JSON.stringify({ quantity }) },
+  setCardQuantity: (deckId: number, cardId: number, quantity: number) => apiRequest<DeckDto>(
+    `/decks/${deckId}/cards/${cardId}`, { method: "PUT", body: JSON.stringify({ quantity }) },
   ),
-  removeCard: (deckId: number, cardId: number, section: DeckSection) => apiRequest<DeckDto>(
-    `/decks/${deckId}/cards/${cardId}?section=${section}`, { method: "DELETE" },
+  removeCard: (deckId: number, cardId: number) => apiRequest<DeckDto>(
+    `/decks/${deckId}/cards/${cardId}`, { method: "DELETE" },
   ),
 };
