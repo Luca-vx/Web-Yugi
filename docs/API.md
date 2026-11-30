@@ -551,7 +551,7 @@ curl -i -b cookies.txt -X POST "$BASE_URL/cards" \
 
 ## Rotas auxiliares fora dos controllers
 
-- **Imagens:** `GET /uploads/cartas/{arquivo}` é servido por arquivos estáticos a partir do diretório de uploads configurado. Não é uma ação de controller; o formato e o status dependem da existência do arquivo e das regras do middleware estático.
+- **Imagens:** `GET /uploads/cartas/{arquivo}` é servido por arquivos estáticos a partir de `WebYugi/uploads/cartas`, dentro da pasta do projeto. Não é uma ação de controller; o formato e o status dependem da existência do arquivo e das regras do middleware estático.
 - **Swagger:** `/swagger` e o documento OpenAPI padrão `/swagger/v1/swagger.json` são disponibilizados somente em Development. Não são endpoints de negócio.
 
 ## Cobertura e limitações

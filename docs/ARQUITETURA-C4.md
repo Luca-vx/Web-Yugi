@@ -48,7 +48,7 @@ flowchart TB
 | Backend MVC / API | Endpoints REST, autenticação, autorização, operações de usuários, cartas, Decks e favoritos. | ASP.NET Core, C#, controllers e JSON. |
 | PostgreSQL Database | Persistência de usuários, cartas, Decks, cartas nos Decks, favoritos e tokens de redefinição. | PostgreSQL via EF Core e Npgsql. |
 
-O Vite encaminha `/api` durante o desenvolvimento. No deploy documentado, os rewrites da aplicação Web encaminham as chamadas para o backend. O backend também grava imagens de cartas no armazenamento local configurado e pode enviar e-mail de redefinição quando o SMTP está configurado; esses recursos são detalhados no nível de componentes.
+O Vite encaminha `/api` durante o desenvolvimento. No deploy documentado, os rewrites da aplicação Web encaminham as chamadas para o backend. O backend grava imagens de cartas em `uploads/cartas` dentro da pasta do projeto e pode enviar e-mail de redefinição quando o SMTP está configurado; esses recursos são detalhados no nível de componentes.
 
 ## C4 Nível 3 — Diagrama de Componentes do Backend
 
@@ -170,7 +170,7 @@ flowchart TB
     CardCatalogService["CardCatalogService"]
     UserAccountService["UserAccountService"]
     AppDbContext["AppDbContext / EF Core"]
-    uploads[("uploads/cartas<br/>armazenamento local")]
+    uploads[("uploads/cartas<br/>diretório do projeto")]
     smtp["Servidor SMTP<br/>(quando configurado)"]
     postgres[("PostgreSQL")]
 

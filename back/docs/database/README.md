@@ -82,7 +82,7 @@ Para criar um banco Neon vazio com o schema correspondente às migrations atuais
 - Índices únicos filtrados protegem `NormalizedEmail` (comprimento de 3 a 254) e `NormalizedName` (3 a 100). O filtro permite preservar identificadores legados fora dos limites atuais sem duplicar valores válidos normalizados.
 - `DeckCard` tem índice único composto `(DeckId, CardId)` e restrição `Quantity > 0`. Cada Deck representa somente o Main Deck.
 - Excluir usuário remove decks, favoritos e tokens associados por cascade. Excluir deck remove suas entradas. Excluir carta é restrito quando ela aparece em deck; favoritos da carta são removidos por cascade.
-- Imagens são arquivos no diretório `uploads/cartas`, não conteúdo armazenado no PostgreSQL.
+- Imagens são arquivos em `WebYugi/uploads/cartas`, não conteúdo armazenado no PostgreSQL. O diretório fica dentro da pasta do projeto e não depende de configuração por variável de ambiente.
 - `IsAdmin` e `MustChangePassword` são colunas da tabela `users`, adicionadas pela migration `AddAdminRole` com padrão `false` para preservar as contas existentes.
 - A aplicação cria o administrador inicial no startup após as migrations estarem aplicadas.
 - Migrations versionam a estrutura, mas a aplicação não as executa automaticamente e não inclui carga inicial de cartas.

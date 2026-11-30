@@ -144,16 +144,7 @@ app.Use(async (context, next) =>
 if (Directory.Exists(app.Environment.WebRootPath))
     app.UseStaticFiles();
 
-var configuredUploadsRoot = builder.Configuration["CARD_IMAGES_PATH"];
-if (string.IsNullOrWhiteSpace(configuredUploadsRoot) && !app.Environment.IsDevelopment())
-{
-    throw new InvalidOperationException(
-        "Configure CARD_IMAGES_PATH para apontar ao diretório de um Persistent Disk antes de iniciar em produção.");
-}
-
-var uploadsRoot = string.IsNullOrWhiteSpace(configuredUploadsRoot)
-    ? Path.Combine(app.Environment.ContentRootPath, "uploads")
-    : Path.GetFullPath(configuredUploadsRoot);
+var uploadsRoot = Path.Combine(app.Environment.ContentRootPath, "uploads");
 var cardImagesDirectory = Path.Combine(uploadsRoot, "cartas");
 Directory.CreateDirectory(cardImagesDirectory);
 app.Logger.LogInformation("Card image storage directory: {CardImagesDirectory}", cardImagesDirectory);

@@ -90,7 +90,7 @@ Para encerrar os servidores, use `Ctrl+C` em cada terminal.
 - Cadastre cartas pela área administrativa. O projeto não inclui um catálogo inicial.
 - Crie uma conta de jogador para testar a montagem dos Decks.
 
-A senha configurada no `.env` é usada quando a conta administrativa é criada pela primeira vez. Alterar essa variável depois não troca a senha de uma conta que já existe. Usuários, cartas e Decks ficam no PostgreSQL; imagens enviadas são armazenadas em `back/WebYugi/uploads/cartas`.
+A senha configurada no `.env` é usada quando a conta administrativa é criada pela primeira vez. Alterar essa variável depois não troca a senha de uma conta que já existe. Usuários, cartas e Decks ficam no PostgreSQL; imagens enviadas são armazenadas em `back/WebYugi/uploads/cartas`. No Render, esse armazenamento usa o filesystem da instância e pode ser apagado em reinicializações ou novos deploys.
 
 ## Testes e build
 
