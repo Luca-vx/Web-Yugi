@@ -37,7 +37,8 @@ builder.Services.AddControllers()
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
-builder.Services.AddScoped<ICardImageStorage, LocalCardImageStorage>();
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<ICardImageStorage, CloudinaryCardImageStorage>();
 builder.Services.AddSingleton<ICardCopyLimitPolicy, DefaultCardCopyLimitPolicy>();
 builder.Services.AddScoped<DeckValidationService>();
 builder.Services.AddScoped<IDeckRepository, DeckRepository>();

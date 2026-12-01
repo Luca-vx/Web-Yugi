@@ -231,12 +231,12 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 ### Criar carta
 
 **Método e rota:** `POST /cards`  
-**Descrição:** cria carta no catálogo e, opcionalmente, grava imagem.  
+**Descrição:** cria carta no catálogo e, opcionalmente, envia sua imagem ao Cloudinary.
 **Autenticação:** obrigatória. **Permissões:** somente administrador (`AdminOnly`).  
 **Parâmetros de rota:** nenhum. **Query:** nenhum. **Headers:** cookie `WebYugiAuth`; `Content-Type: multipart/form-data`.  
 **Corpo:** campos `CardFormRequest` como formulário multipart (ver [DTOs](#dtos-e-estruturas-de-dados)); o arquivo é enviado no campo `image`. Requisição limitada a 6 MB; imagem até 5 MB.  
 **Sucesso:** `201 Created`, `CardDto` e `Location` para `/cards/{id}`.  
-**Erros:** `400` validação, enum inválido ou imagem inválida; `401` não autenticado; `403` sem permissão administrativa; `413` requisição acima do limite; `415` media type incompatível; `500` falha inesperada ao persistir. Extensões permitidas para imagem: `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`; o conteúdo também é validado como imagem.
+**Erros:** `400` validação, enum inválido ou imagem inválida; `401` não autenticado; `403` sem permissão administrativa; `413` requisição acima do limite; `415` media type incompatível; `500` falha inesperada ao persistir ou comunicar com o Cloudinary. Extensões permitidas para imagem: `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`; o conteúdo também é validado como imagem.
 
 ### Atualizar carta
 
@@ -246,12 +246,12 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie `WebYugiAuth`; `Content-Type: multipart/form-data`.  
 **Corpo:** campos `CardFormRequest`. Limites iguais aos de criação.  
 **Sucesso:** `200 OK`, `CardDto`.  
-**Erros:** `400` validação, enum inválido ou imagem inválida; `401`; `403`; `404` carta inexistente, com mensagem; `413`; `415`; `500` falha inesperada ao persistir.
+**Erros:** `400` validação, enum inválido ou imagem inválida; `401`; `403`; `404` carta inexistente, com mensagem; `413`; `415`; `500` falha inesperada ao persistir ou comunicar com o Cloudinary.
 
 ### Excluir carta
 
 **Método e rota:** `DELETE /cards/{id}`  
-**Descrição:** exclui uma carta do catálogo e tenta remover seu arquivo de imagem local.  
+**Descrição:** exclui uma carta do catálogo e solicita a remoção de sua imagem gerenciada no Cloudinary. Imagens locais legadas não são removidas por essa integração.
 **Autenticação:** obrigatória. **Permissões:** somente administrador (`AdminOnly`).  
 **Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie `WebYugiAuth`. **Corpo:** nenhum.  
 **Sucesso:** `204 No Content`.  
@@ -551,7 +551,7 @@ curl -i -b cookies.txt -X POST "$BASE_URL/cards" \
 
 ## Rotas auxiliares fora dos controllers
 
-- **Imagens:** `GET /uploads/cartas/{arquivo}` é servido por arquivos estáticos a partir de `WebYugi/uploads/cartas`, dentro da pasta do projeto. Não é uma ação de controller; o formato e o status dependem da existência do arquivo e das regras do middleware estático.
+- **Imagens legadas:** `GET /uploads/cartas/{arquivo}` continua sendo servido por arquivos estáticos locais para preservar URLs antigas. Novos uploads usam URLs do Cloudinary e não são servidos por essa rota. Essa rota auxiliar não é uma ação de controller.
 - **Swagger:** `/swagger` e o documento OpenAPI padrão `/swagger/v1/swagger.json` são disponibilizados somente em Development. Não são endpoints de negócio.
 
 ## Cobertura e limitações

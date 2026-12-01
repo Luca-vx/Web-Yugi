@@ -9,7 +9,7 @@ Backend REST do WebYugi: contas e sessões, catálogo de cartas, decks pessoais 
 - Consulta autenticada do catálogo com filtros; operações de escrita para cartas são exclusivas de administradores.
 - CRUD de decks limitados ao proprietário, com cartas somente no Main Deck.
 - Favoritos por usuário.
-- Upload de imagens de cartas para armazenamento local.
+- Upload de imagens de cartas para o Cloudinary, mantendo no PostgreSQL a URL retornada.
 
 > **Administrador inicial:** a conta é criada durante a inicialização quando ainda não existe uma conta com o e-mail configurado. Preencha `ADMIN_INITIAL_PASSWORD` no arquivo local `WebYugi/.env` antes de iniciar a API; não há senha padrão embutida no código.
 
@@ -21,6 +21,7 @@ Backend REST do WebYugi: contas e sessões, catálogo de cartas, decks pessoais 
 - ASP.NET Core `PasswordHasher` para hashes de senha (PBKDF2, salt individual, 210.000 iterações).
 - Cookies de autenticação HttpOnly; o projeto não usa JWT.
 - Swashbuckle para Swagger em Development; SkiaSharp para validar imagens enviadas.
+- Cloudinary Upload API para armazenar imagens de cartas fora do filesystem do backend.
 
 ```text
 WebYugi/
@@ -32,7 +33,6 @@ WebYugi/
   Model/            entidades e enums
   Repositories/     persistência dos módulos via EF Core
   Services/         casos de uso, regras de negócio e serviços auxiliares
-  uploads/cartas/   arquivos de cartas armazenados localmente
   Program.cs        registro de serviços, autenticação, middleware e rotas
   appsettings.example.json
 ```
@@ -53,6 +53,10 @@ Para detalhes do fluxo entre componentes e do modelo relacional, consulte [Arqui
 | `ConnectionStrings__DefaultConnection` | Sim, se `DATABASE_URL` não estiver definida | Connection string do PostgreSQL no formato Npgsql |
 
 Exemplo local: `Host=localhost;Port=5432;Database=cartas;Username=webyugi;Password=...`. Para Neon, use a connection string fornecida pelo painel e mantenha TLS (`SSL Mode=Require`). Em produção, cadastre esses valores nas variáveis/segredos do serviço Railway, nunca no repositório.
+
+### Imagens de cartas
+
+Para habilitar uploads, configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET` no `WebYugi/.env` local e nas variáveis protegidas do serviço Railway. Os valores ficam no painel do Cloudinary em **Settings > API Keys**. O backend inicia sem essas configurações, mas tentativas de upload falham até que sejam preenchidas. Mantenha o segredo fora do frontend e do Git.
 
 ### Railway + Neon
 
@@ -171,9 +175,9 @@ Todas as rotas exigem autenticação.
 
 ## Persistência e uploads
 
-`AppDbContext` define as tabelas `users`, `cards`, `decks`, `deck_cards`, `user_favorite_cards` e `password_reset_tokens`. Decks/favoritos/tokens pertencem ao usuário; exclusões relacionadas usam cascade onde configurado. Cartas usadas em decks têm exclusão restrita. Imagens ficam em `WebYugi/uploads/cartas` e são expostas em `/uploads/cartas/...`.
+`AppDbContext` define as tabelas `users`, `cards`, `decks`, `deck_cards`, `user_favorite_cards` e `password_reset_tokens`. Decks/favoritos/tokens pertencem ao usuário; exclusões relacionadas usam cascade onde configurado. Cartas usadas em decks têm exclusão restrita. As imagens são enviadas ao Cloudinary pela API; o backend valida os arquivos (JPG/JPEG, PNG, WEBP ou GIF, até 5 MB) e salva no banco a URL segura retornada.
 
-O caminho é fixo dentro da pasta do projeto e não requer variável de ambiente. No Render, os arquivos ficam no filesystem da instância, que é efêmero: reinicializações ou novos deploys podem apagar as imagens. Para conservar uploads entre deploys será necessário adotar armazenamento persistente ou externo.
+Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET` em `WebYugi/.env` local ou nas variáveis protegidas do serviço de hospedagem. O `API_SECRET` deve permanecer exclusivamente no backend. URLs de imagens locais antigas continuam sendo servidas pelo caminho estático legado, mas novos uploads usam o Cloudinary.
 
 O diagrama e a descrição das chaves estão em [Banco de dados](docs/database/README.md).
 

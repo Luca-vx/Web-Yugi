@@ -20,7 +20,7 @@ flowchart LR
 
 ## C4 Nível 2 — Diagrama de Containers
 
-O frontend e o backend são aplicações separadas. O frontend React consome a API ASP.NET Core, que acessa o PostgreSQL por Entity Framework Core e Npgsql.
+O frontend e o backend são aplicações separadas. O frontend React consome a API ASP.NET Core, que acessa o PostgreSQL por Entity Framework Core e Npgsql e envia imagens de cartas ao Cloudinary.
 
 ```mermaid
 flowchart TB
@@ -37,6 +37,9 @@ flowchart TB
         api -->|"Entity Framework Core / Npgsql / SQL"| db
     end
 
+    cloudinary[("Cloudinary<br/>Armazenamento e entrega de imagens")]
+    api -->|"Upload API / HTTPS / JSON e multipart"| cloudinary
+
     visitor -->|"Navegador / HTTPS em produção"| web
     player -->|"Navegador / HTTPS em produção"| web
     admin -->|"Navegador / HTTPS em produção"| web
@@ -47,8 +50,9 @@ flowchart TB
 | Web Application | Interface pública e autenticada para catálogo, perfil, favoritos, Deck Builder e administração. | React, TypeScript, React Router e Vite. |
 | Backend MVC / API | Endpoints REST, autenticação, autorização, operações de usuários, cartas, Decks e favoritos. | ASP.NET Core, C#, controllers e JSON. |
 | PostgreSQL Database | Persistência de usuários, cartas, Decks, cartas nos Decks, favoritos e tokens de redefinição. | PostgreSQL via EF Core e Npgsql. |
+| Cloudinary | Armazenamento e entrega das imagens enviadas ao catálogo; a URL retornada fica em `Card.ImageUrl`. | Cloudinary Upload API via HTTPS. |
 
-O Vite encaminha `/api` durante o desenvolvimento. No deploy documentado, os rewrites da aplicação Web encaminham as chamadas para o backend. O backend grava imagens de cartas em `uploads/cartas` dentro da pasta do projeto e pode enviar e-mail de redefinição quando o SMTP está configurado; esses recursos são detalhados no nível de componentes.
+O Vite encaminha `/api` durante o desenvolvimento. No deploy documentado, os rewrites da aplicação Web encaminham as chamadas para o backend. O backend envia imagens de cartas ao Cloudinary e pode enviar e-mail de redefinição quando o SMTP está configurado; esses recursos são detalhados no nível de componentes.
 
 ## C4 Nível 3 — Diagrama de Componentes do Backend
 
@@ -152,7 +156,7 @@ flowchart TB
         PasswordHasher["PasswordHasher de Users"]
         PasswordResetEmailSender["PasswordResetEmailSender"]
         CardCopyLimitPolicy["DefaultCardCopyLimitPolicy"]
-        CardImageStorage["LocalCardImageStorage"]
+        CardImageStorage["CloudinaryCardImageStorage"]
     end
 
     subgraph domain["Model — entidades persistidas"]
@@ -170,7 +174,7 @@ flowchart TB
     CardCatalogService["CardCatalogService"]
     UserAccountService["UserAccountService"]
     AppDbContext["AppDbContext / EF Core"]
-    uploads[("uploads/cartas<br/>diretório do projeto")]
+    cloudinary[("Cloudinary<br/>imagens de cartas")]
     smtp["Servidor SMTP<br/>(quando configurado)"]
     postgres[("PostgreSQL")]
 
@@ -188,7 +192,7 @@ flowchart TB
     InitialAdminSeeder --> PasswordPolicy
     InitialAdminSeeder --> PasswordHasher
     DeckValidationService --> CardCopyLimitPolicy
-    CardCatalogService --> CardImageStorage --> uploads
+    CardCatalogService --> CardImageStorage --> cloudinary
 
     errors -.->|"Exceções de aplicação"| middleware
     UserRepository --> AppDbContext
@@ -241,7 +245,7 @@ Os controllers recebem requisições e traduzem os resultados em respostas HTTP.
 | `PasswordHasher<Users>` | Hash e verificação das senhas via ASP.NET Core Identity. |
 | `PasswordResetEmailSender` | Envio de e-mail para redefinição quando o SMTP está configurado. |
 | `DefaultCardCopyLimitPolicy` | Limite padrão de três cópias da mesma carta por Deck. |
-| `LocalCardImageStorage` | Validação, gravação e remoção local dos arquivos de imagem de cartas. |
+| `CloudinaryCardImageStorage` | Validação de imagem, upload e remoção dos ativos gerenciados no Cloudinary. |
 | `LegacyPasswordMigrationService` | Migração em segundo plano de credenciais legadas para hashes. |
 | `InitialAdminSeeder` | Verificação ou criação da conta administrativa inicial na inicialização. |
 | `AdminOnlyHandler` / `AdminOnlyRequirement` | Autorização administrativa baseada na flag da conta no banco. |
