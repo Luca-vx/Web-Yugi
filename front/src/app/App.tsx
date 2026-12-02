@@ -11,12 +11,14 @@ import { AdminLayout } from "../features/admin/components/AdminLayout";
 import { AdminDashboardPage } from "../features/admin/pages/AdminDashboardPage";
 import { AdminUsersPage } from "../features/admin/pages/AdminUsersPage";
 import { AdminCardsPage } from "../features/admin/pages/AdminCardsPage";
+import { HealthPage } from "../features/health/pages/HealthPage";
 import "../features/admin/admin.css";
 
 export function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/health" element={<HealthPage />} />
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/cadastro" element={<SignupPage />} />

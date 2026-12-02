@@ -2,6 +2,11 @@
 
 Aplicação web para consultar cartas e criar, organizar e validar Decks pessoais. Cada Deck é privado e pertence a um usuário. O sistema contempla somente o Main Deck; não inclui duelos nem compartilhamento.
 
+## Aplicações publicadas
+
+- **Backend (Render):** [https://web-yugi.onrender.com](https://web-yugi.onrender.com)
+- **Frontend (Vercel):** [https://web-yugi-1a76uyxnw-lucas-7298.vercel.app/](https://web-yugi-1a76uyxnw-lucas-7298.vercel.app/)
+
 ## O que é necessário
 
 - Git.
@@ -90,7 +95,28 @@ Para encerrar os servidores, use `Ctrl+C` em cada terminal.
 - Cadastre cartas pela área administrativa. O projeto não inclui um catálogo inicial.
 - Crie uma conta de jogador para testar a montagem dos Decks.
 
-A senha configurada no `.env` é usada quando a conta administrativa é criada pela primeira vez. Alterar essa variável depois não troca a senha de uma conta que já existe. Usuários, cartas e Decks ficam no PostgreSQL; imagens enviadas por administradores são armazenadas no Cloudinary, e a URL segura retornada pelo serviço fica no cadastro da carta. Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET` em `back/WebYugi/.env` (local) e nas variáveis do serviço de backend (produção). Sem essas credenciais, o backend inicia normalmente, mas o upload de imagens não funciona. As credenciais nunca devem ser publicadas nem configuradas no frontend.
+A senha configurada no `.env` é usada quando a conta administrativa é criada pela primeira vez. Alterar essa variável depois não troca a senha de uma conta que já existe. Usuários, cartas e Decks ficam no PostgreSQL. Para enviar imagens de cartas, conecte o backend ao Cloudinary conforme os passos abaixo.
+
+## Conectar o Cloudinary para imagens
+
+O Cloudinary armazena as imagens enviadas pelo painel administrativo. O backend envia o arquivo ao serviço e salva no PostgreSQL a URL segura retornada. Essa configuração é opcional para iniciar e usar o restante do sistema, mas necessária para fazer upload de imagens.
+
+1. Crie uma conta no [Cloudinary](https://cloudinary.com/) ou entre na sua conta.
+2. No Dashboard, copie o **Cloud name**. Abra **Settings > API Keys** para copiar a **API Key** e revelar/copiar a **API Secret**.
+3. Abra `back/WebYugi/.env` e preencha as três variáveis abaixo com os valores da sua conta:
+
+   ```dotenv
+   CLOUDINARY_CLOUD_NAME=seu_cloud_name
+   CLOUDINARY_API_KEY=sua_api_key
+   CLOUDINARY_API_SECRET=seu_api_secret
+   ```
+
+   O arquivo já contém essas chaves como modelo. Substitua os valores de exemplo; não coloque aspas extras e não use prefixo `VITE_`.
+
+4. Salve o arquivo e reinicie o backend para ele carregar as credenciais.
+5. Entre na aplicação com a conta administradora, abra a área de cartas e envie uma imagem ao criar ou editar uma carta. O arquivo deve ser JPG, JPEG, PNG, WEBP ou GIF e ter até 5 MB.
+
+O **Cloud name** identifica sua conta; a **API Key** e a **API Secret** autorizam o backend a enviar e excluir imagens. Mantenha a API Secret somente em `back/WebYugi/.env` no desenvolvimento local e nos segredos do serviço de backend em produção. Nunca a coloque no frontend nem a envie ao Git. Se as credenciais não estiverem configuradas, a API ainda inicia, mas o upload retorna erro de configuração.
 
 ## Testes e build
 
