@@ -1,18 +1,20 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { DashboardPage } from "../features/dashboard/pages/DashboardPage";
-import { LandingPage } from "../features/landing/pages/LandingPage";
-import { LoginPage } from "../features/auth/pages/LoginPage";
-import { SignupPage } from "../features/auth/pages/SignupPage";
-import { DeckBuilderPage } from "../features/decks/pages/DeckBuilderPage";
-import { CatalogPage } from "../features/dashboard/pages/CatalogPage";
-import { AccountPage } from "../features/dashboard/pages/AccountPage";
-import { AdminRoute } from "../features/admin/components/AdminRoute";
-import { AdminLayout } from "../features/admin/components/AdminLayout";
-import { AdminDashboardPage } from "../features/admin/pages/AdminDashboardPage";
-import { AdminUsersPage } from "../features/admin/pages/AdminUsersPage";
-import { AdminCardsPage } from "../features/admin/pages/AdminCardsPage";
-import { HealthPage } from "../features/health/pages/HealthPage";
-import "../features/admin/admin.css";
+import '../features/admin/admin.css';
+
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+
+import { AdminLayout } from '../features/admin/components/AdminLayout';
+import { AdminRoute } from '../features/admin/components/AdminRoute';
+import { AdminCardsPage } from '../features/admin/pages/AdminCardsPage';
+import { AdminDashboardPage } from '../features/admin/pages/AdminDashboardPage';
+import { AdminUsersPage } from '../features/admin/pages/AdminUsersPage';
+import { LoginPage } from '../features/auth/pages/LoginPage';
+import { SignupPage } from '../features/auth/pages/SignupPage';
+import { AccountPage } from '../features/dashboard/pages/AccountPage';
+import { CatalogPage } from '../features/dashboard/pages/CatalogPage';
+import { DashboardPage } from '../features/dashboard/pages/DashboardPage';
+import { DeckBuilderPage } from '../features/decks/pages/DeckBuilderPage';
+import { HealthPage } from '../features/health/pages/HealthPage';
+import { LandingPage } from '../features/landing/pages/LandingPage';
 
 export function App() {
   return (

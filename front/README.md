@@ -143,6 +143,19 @@ As chamadas da interface continuam na origem Vercel, inclusive o cookie HttpOnly
 
 ## Build e preview
 
+### Formatação e lint
+
+ESLint verifica TypeScript/React, imports, variáveis não utilizadas, regras de hooks e limites de tamanho/complexidade. Prettier padroniza código com dois espaços, aspas simples, ponto e vírgula, vírgulas finais e largura de 100 colunas.
+
+```bash
+npm run lint
+npm run format:check
+npm run lint:fix
+npm run format
+```
+
+Os limites são 300 linhas por arquivo, 30 por função, complexidade 10, 4 parâmetros e aninhamento 3. Funções longas usadas nos testes ficam fora dos limites de tamanho para evitar alertas em código de cenário.
+
 Build de produção (inclui checagem TypeScript):
 
 ```bash

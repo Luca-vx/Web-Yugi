@@ -183,6 +183,21 @@ O diagrama e a descrição das chaves estão em [Banco de dados](docs/database/R
 
 ## Verificação
 
+### Formatação e análise estática
+
+O backend usa o `dotnet format` do SDK .NET 10 e os analyzers Roslyn incluídos no SDK, sem pacote adicional. A configuração em `.editorconfig` e `Directory.Build.props` padroniza espaços, fim de linha, chaves, `using`, modificadores de acesso, namespaces e nomes. A análise mede complexidade ciclomática com limite 10 e inclui diagnóstico de manutenibilidade.
+
+Execute na raiz do repositório:
+
+```powershell
+dotnet format whitespace back/WebYugi.slnx --verify-no-changes
+dotnet format analyzers back/WebYugi.slnx --verify-no-changes --diagnostics CA1502 IDE0005
+```
+
+Para aplicar a formatação automaticamente, remova `--verify-no-changes` de `dotnet format whitespace`. Conforme `CODEX.md`, os limites desejados são 30 linhas por método, 300 por classe, 4 parâmetros e 3 níveis de aninhamento; o SDK não tem contadores nativos para esses critérios, então permanecem diretrizes de revisão. A análise também verifica imports não utilizados e não substitui testes.
+
+O comando conjunto do backend e frontend é `./scripts/validate-style.ps1` na raiz. Execute os testes de backend com `dotnet test back/WebYugi.Tests/WebYugi.Tests.csproj`.
+
 ```bash
 dotnet build WebYugi/WebYugi.csproj
 dotnet test WebYugi.slnx

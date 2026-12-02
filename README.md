@@ -134,6 +134,34 @@ npm test
 npm run build
 ```
 
+## Formatação e análise estática
+
+As regras seguem `CODEX.md`. O backend usa `dotnet format` e os analyzers de código incluídos no SDK .NET 10; o frontend usa ESLint 9 com `typescript-eslint`, regras do React Hooks e ordenação de imports, além de Prettier 3.
+
+### Backend
+
+Execute na raiz do repositório:
+
+```powershell
+dotnet format whitespace back/WebYugi.slnx --verify-no-changes
+dotnet format analyzers back/WebYugi.slnx --verify-no-changes --diagnostics CA1502 IDE0005
+```
+
+Para corrigir a formatação C# automaticamente, remova `--verify-no-changes` do primeiro comando. A validação automatizada cobre complexidade ciclomática máxima 10 e imports não utilizados. O SDK não oferece regras nativas para contar linhas por método/classe, parâmetros e profundidade máxima; esses limites são 30 linhas por método, 300 por classe, 4 parâmetros e 3 níveis de aninhamento conforme `CODEX.md`, e exigem revisão até que se adote um analyzer que os suporte.
+
+### Frontend
+
+Execute em `front/`:
+
+```powershell
+npm run lint
+npm run format:check
+```
+
+`npm run lint:fix` corrige automaticamente regras ESLint corrigíveis e `npm run format` aplica Prettier. A formatação usa dois espaços, aspas simples, ponto e vírgula, vírgula final e largura de 100 colunas. ESLint verifica imports/exports ordenados, regras de hooks React, variáveis não utilizadas, arquivos e funções com até 300/30 linhas, complexidade ciclomática até 10, até 4 parâmetros e profundidade até 3.
+
+Para executar as verificações de estilo dos dois projetos em sequência, use `./scripts/validate-style.ps1` na raiz. Testes existentes continuam independentes: `dotnet test back/WebYugi.Tests/WebYugi.Tests.csproj` e `npm test` em `front/`.
+
 ## Problemas comuns
 
 - **API não inicia:** confira se o PostgreSQL está rodando, se o `.env` aponta para o banco correto e se as migrations foram aplicadas.
