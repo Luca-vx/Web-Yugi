@@ -1,6 +1,6 @@
 # Documentação do Yu-Gi-Oh! Deck Builder
 
-Este documento reúne o escopo prioritário do protótipo, a stack observada na implementação, histórias de usuário gerais e decisões arquiteturais. Recomendações e propostas mantêm seus status identificados e não devem ser interpretadas como decisões aprovadas ou funcionalidades concluídas.
+Este documento reúne o escopo prioritário do protótipo, a stack observada na implementação, histórias de usuário priorizadas e decisões arquiteturais. Recomendações e propostas mantêm seus status identificados e não devem ser interpretadas como decisões aprovadas ou funcionalidades concluídas.
 
 ## Sumário
 
@@ -11,7 +11,7 @@ Este documento reúne o escopo prioritário do protótipo, a stack observada na 
 - [ADR-003 — MVP Funcional / Vertical Slice](#adr-003--mvp-funcional--vertical-slice)
 - [ADR-004 — Monólito MVC em camadas](#adr-004--monólito-mvc-em-camadas)
 - [ADR-005 — Web Client + Backend REST + PostgreSQL](#adr-005--web-client--backend-rest--postgresql)
-- [Histórias de Usuário Gerais](#histórias-de-usuário-gerais)
+- [Histórias de Usuário Priorizadas](#histórias-de-usuário-priorizadas)
 - [Arquitetura C4 e Modelo Conceitual](#arquitetura-c4-e-modelo-conceitual)
 - [Contrato da API](#contrato-da-api)
 
@@ -22,10 +22,10 @@ O protótipo tem como objetivo demonstrar a jornada principal do jogador: criar 
 | Frente prioritária | Histórias existentes relacionadas | Resultado esperado no protótipo |
 |---|---|---|
 | Cadastro e acesso à conta | US-001 e US-002 (Crítica) | O visitante cria uma conta e o usuário cadastrado entra para acessar os recursos pessoais. |
-| Consulta e pesquisa do catálogo | US-007 e US-009 (Crítica) | O jogador consulta o catálogo e localiza cartas pelos critérios de pesquisa implementados. |
-| Criação e organização de Deck | US-012 e US-013 (Crítica) | O jogador cria um Deck próprio e organiza sua lista de cartas. |
-| Composição e validação | US-014 (Crítica) e US-021 (Média) | O jogador gerencia cartas no Main Deck e pode consultar a validação da composição. A prioridade original de US-021 permanece Média. |
-| Salvamento e recuperação dos Decks | US-017 e US-018 (Crítica) | O jogador salva seus Decks e volta a consultá-los. |
+| Consulta e pesquisa do catálogo | US-007 a US-011 (Crítica, exceto US-010 Alta) | O jogador consulta o catálogo, pesquisa e filtra cartas e visualiza seus detalhes. |
+| Criação e organização de Deck | US-012 a US-014 (Crítica) | O jogador cria um Deck próprio, informa seus dados e organiza sua lista de cartas. |
+| Salvamento, consulta e exclusão de Decks | US-015 e US-016 (Crítica); US-017 (Alta) | O jogador salva, consulta e, quando necessário, exclui seus Decks. |
+| Validação de Deck | US-018 (Média) | O jogador consulta a quantidade de cartas e o status de validade do Deck. |
 
 O escopo do produto permanece centrado na construção, organização e validação de Decks. Conforme as ADRs aceitas, os Decks são privados e acessíveis por seus proprietários; duelos e compartilhamento de Decks não fazem parte do produto. A tabela destaca um recorte prioritário para o protótipo, sem declarar que todos esses fluxos estão concluídos na implementação atual.
 
@@ -84,9 +84,9 @@ Os itens acima descrevem tecnologias encontradas na implementação atual. A def
 - **Justificativa:** O Container Diagram propõe uma aplicação web separada do backend e da persistência relacional. Essa separação de apresentação e API facilita a evolução do sistema.
 - **Consequências:** A aplicação Web comunica-se com o backend por REST/JSON sobre HTTPS e o backend consulta e persiste dados no PostgreSQL. Deve-se confirmar se a aplicação Web será SPA ou Views renderizadas no servidor, pois essa escolha afeta o desenho MVC. A documentação e o código atuais registram uma SPA React implementada, mas isso não substitui a decisão formal ainda proposta.
 
-## Histórias de Usuário Gerais
+## Histórias de Usuário Priorizadas
 
-Estas histórias expressam atributos de qualidade associados às funcionalidades descritas em [Histórias de Usuário](Historias-Usuarios.md). Elas não criam funcionalidades independentes nem substituem as histórias funcionais do backlog.
+Abaixo são apresentadas as Histórias de Usuário Priorizadas para a aplicação
 
 ### HU-GERAL-01 — Usabilidade na montagem do Deck
 

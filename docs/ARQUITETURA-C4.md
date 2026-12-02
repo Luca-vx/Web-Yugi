@@ -238,7 +238,7 @@ Os controllers recebem requisições e traduzem os resultados em respostas HTTP.
 | `Users` | Conta, credenciais, dados cadastrais e indicador administrativo. |
 | `Card` | Dados e características das cartas do catálogo. |
 | `Deck` | Identidade, proprietário, nome, descrição e data de criação do Deck. |
-| `DeckCard` | Associação entre Deck e carta, com quantidade. Cada Deck contém somente cartas do Main Deck. |
+| `DeckCard` | Associação entre Deck e carta, com quantidade. |
 | `UserFavoriteCard` | Associação de favorito entre usuário e carta. |
 | `PasswordResetToken` | Token de redefinição vinculado ao usuário, com expiração e estado de uso. |
 | `PasswordPolicy` | Verificação da política de senha usada no cadastro e na criação do administrador inicial. |
@@ -323,7 +323,7 @@ erDiagram
     }
 ```
 
-Um usuário pode possuir vários Decks; cada Deck pertence a um único usuário. `DeckCard` materializa a relação entre Deck e Card e guarda a quantidade da carta. O sistema contempla somente o Main Deck, sem distinção de seção. Favoritos têm chave composta por usuário e carta; tokens de redefinição pertencem a um usuário.
+Um usuário pode possuir vários Decks; cada Deck pertence a um único usuário. `DeckCard` materializa a relação entre Deck e Card e guarda a quantidade da carta. Favoritos têm chave composta por usuário e carta; tokens de redefinição pertencem a um usuário.
 
 ## Fluxos implementados
 

@@ -159,6 +159,31 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
+app.MapGet("/health", async (AppDbContext db, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var result = await db.Database
+            .SqlQueryRaw<int>("SELECT 1 AS \"Value\"")
+            .SingleAsync(cancellationToken);
+
+        if (result != 1)
+            throw new InvalidOperationException("The database health check returned an unexpected result.");
+
+        return Results.Ok(new { status = "ok", message = "API OK · Banco OK" });
+    }
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+    {
+        throw;
+    }
+    catch
+    {
+        return Results.Json(
+            new { status = "error", message = "Banco indisponível" },
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+}).AllowAnonymous();
+
 app.MapControllers();
 
 app.Run();

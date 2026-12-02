@@ -101,6 +101,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Parâmetros de rota:** nenhum. **Query:** nenhum.  
 **Headers:** `Content-Type: application/json`; limite de autenticação por IP.  
 **Corpo:** JSON `RegisterRequest` (ver [DTOs](#dtos-e-estruturas-de-dados)).  
+**Exemplo de corpo:** `{"name":"Jogador","email":"jogador@example.com","senha":"SenhaSegura1!"}`.
 **Sucesso:** `201 Created`, `UserDto` e cabeçalho `Location` para `/users/{id}`. Não inicia sessão automaticamente.  
 **Erros:** `400` validação do DTO ou política de senha; `409` nome/e-mail duplicado; `429` limite por IP; `500` falha inesperada de persistência, com mensagem genérica.
 
@@ -112,6 +113,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Parâmetros de rota:** nenhum. **Query:** nenhum.  
 **Headers:** `Content-Type: application/json`; limite de autenticação por IP.  
 **Corpo:** `LoginRequest`.  
+**Exemplo de corpo:** `{"emailOrName":"jogador@example.com","password":"SenhaSegura1!"}`.
 **Sucesso:** `200 OK`, `UserDto` e `Set-Cookie: WebYugiAuth=...`.  
 **Erros:** `400` validação do DTO; `401` credenciais inválidas, com `{"message":"Credenciais inválidas."}`; `429` limite por IP; `500` falha inesperada, com mensagem genérica.
 
@@ -123,6 +125,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Parâmetros de rota:** nenhum. **Query:** nenhum.  
 **Headers:** `Content-Type: application/json`; limite de autenticação por IP.  
 **Corpo:** `ForgotPasswordRequest`.  
+**Exemplo de corpo:** `{"email":"jogador@example.com"}`.
 **Sucesso:** `202 Accepted`, `{"message":"Se houver uma conta associada a esse e-mail, enviaremos instruções para redefinir a senha."}`. A resposta não revela se a conta existe.  
 **Erros:** `400` validação do e-mail; `429` limite por IP; `500` falha inesperada de banco, com mensagem genérica. Falha de envio de e-mail é capturada, registrada no log e continua respondendo `202` com a mesma mensagem. Sem SMTP configurado, também responde `202`.
 
@@ -134,6 +137,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Parâmetros de rota:** nenhum. **Query:** nenhum.  
 **Headers:** `Content-Type: application/json`; limite de autenticação por IP.  
 **Corpo:** `ResetPasswordRequest`.  
+**Exemplo de corpo:** `{"token":"TOKEN_DE_EXEMPLO","newPassword":"NovaSenhaSegura1!"}`.
 **Sucesso:** `204 No Content`. O token expira em 20 minutos; o token é invalidado após o uso. A senha nova invalida sessões anteriores ao incrementar a versão da senha.  
 **Erros:** `400` token inválido/expirado/usado ou senha fora da política; `429` limite por IP; `500` falha inesperada. Mensagem de token: `{"message":"Link de redefinição inválido ou expirado."}`.
 
@@ -143,7 +147,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Descrição:** encerra a sessão de cookie.  
 **Autenticação:** obrigatória. **Permissões:** usuário autenticado.  
 **Parâmetros de rota:** nenhum. **Query:** nenhum. **Headers:** cookie `WebYugiAuth`.  
-**Corpo:** nenhum.  
+**Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `204 No Content`; o cookie de autenticação é encerrado.  
 **Erros:** `401` sessão ausente ou inválida; `500` falha inesperada.
 
@@ -153,7 +157,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Descrição:** retorna os dados públicos da conta autenticada.  
 **Autenticação:** obrigatória. **Permissões:** usuário autenticado.  
 **Parâmetros de rota:** nenhum. **Query:** nenhum. **Headers:** cookie `WebYugiAuth`.  
-**Corpo:** nenhum.  
+**Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `200 OK`, `UserDto`.  
 **Erros:** `401` sessão ausente/inválida ou identidade sem ID legível; `404` conta não encontrada, com `{"message":"Usuário não encontrado."}`; `500` falha inesperada.
 
@@ -164,6 +168,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Autenticação:** obrigatória. **Permissões:** usuário autenticado.  
 **Parâmetros de rota:** nenhum. **Query:** nenhum. **Headers:** cookie e `Content-Type: application/json`.  
 **Corpo:** `UpdateProfileRequest`.  
+**Exemplo de corpo:** `{"name":"Jogador Atualizado","email":"novo@example.com","senha":null,"senhaAtual":null}`. Para trocar a senha, informe `senha` e `senhaAtual`.
 **Sucesso:** `200 OK`, `UserDto`; a sessão é renovada após a atualização.  
 **Erros:** `400` nome/e-mail/senha inválidos; `401` sessão inválida ou senha atual incorreta; `404` usuário ausente; `409` nome/e-mail duplicado; `500` falha inesperada.
 
@@ -173,7 +178,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Descrição:** retorna uma lista contendo somente o usuário autenticado; não é uma listagem administrativa.  
 **Autenticação:** obrigatória. **Permissões:** usuário autenticado.  
 **Parâmetros de rota:** nenhum. **Query:** nenhum. **Headers:** cookie `WebYugiAuth`.  
-**Corpo:** nenhum.  
+**Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `200 OK`, array com um `UserDto` (ou array vazio se a conta não for encontrada).  
 **Erros:** `401` sessão inválida; `500` falha inesperada.
 
@@ -183,7 +188,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Descrição:** consulta a conta identificada, permitindo somente o ID do usuário autenticado.  
 **Autenticação:** obrigatória. **Permissões:** o próprio usuário.  
 **Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie `WebYugiAuth`.  
-**Corpo:** nenhum.  
+**Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `200 OK`, `UserDto`.  
 **Erros:** `401` sessão inválida; `403` ID não pertence ao usuário autenticado; `404` conta não encontrada, com mensagem; `500` falha inesperada.
 
@@ -194,6 +199,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Autenticação:** obrigatória. **Permissões:** o próprio usuário.  
 **Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie e `Content-Type: application/json`.  
 **Corpo:** `UpdateProfileRequest`.  
+**Exemplo de corpo:** `{"name":"Jogador Atualizado","email":"novo@example.com","senha":null,"senhaAtual":null}`. Para trocar a senha, informe `senha` e `senhaAtual`.
 **Sucesso:** `204 No Content`, sem corpo.  
 **Erros:** `400` dados inválidos; `401` sessão inválida ou senha atual incorreta; `403` ID de outra conta; `404` conta ausente, com mensagem; `409` nome/e-mail duplicado; `500` falha inesperada.
 
@@ -203,7 +209,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Descrição:** exclui a conta autenticada e seus dados dependentes conforme cascatas configuradas.  
 **Autenticação:** obrigatória. **Permissões:** o próprio usuário.  
 **Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie `WebYugiAuth`.  
-**Corpo:** nenhum.  
+**Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `204 No Content`.  
 **Erros:** `401` sessão inválida; `403` ID de outra conta; `404` conta ausente, com mensagem; `409` a conta administrativa não pode se excluir por esta rota; `500` falha inesperada.
 
@@ -215,7 +221,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Descrição:** retorna as cartas ordenadas por nome, aplicando conjuntamente os filtros informados.  
 **Autenticação:** obrigatória. **Permissões:** usuário autenticado.  
 **Parâmetros de rota:** nenhum. **Query:** todos opcionais; `search` (texto no nome), `type`, `attribute`, `monsterRace`, `minAttack`, `maxAttack`, `minDefense`, `maxDefense`, `minLevel`, `maxLevel`, `archetype`, `rarity`, `description`. Os três parâmetros categóricos são enums; os seis limites são inteiros.  
-**Headers:** cookie `WebYugiAuth`; `Accept: application/json`. **Corpo:** nenhum.  
+**Headers:** cookie `WebYugiAuth`; `Accept: application/json`. **Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `200 OK`, array de `CardDto`; lista vazia se não houver correspondências.  
 **Erros:** `400` enum/parâmetro que não pode ser convertido; `401` sem sessão válida; `500` falha de consulta.
 
@@ -224,7 +230,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Método e rota:** `GET /cards/{id}`  
 **Descrição:** retorna uma carta do catálogo.  
 **Autenticação:** obrigatória. **Permissões:** usuário autenticado.  
-**Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie `WebYugiAuth`; `Accept: application/json`. **Corpo:** nenhum.  
+**Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie `WebYugiAuth`; `Accept: application/json`. **Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `200 OK`, `CardDto`.  
 **Erros:** `401` sem sessão válida; `404 Not Found`, sem corpo, se não existir; `500` falha de consulta com mensagem genérica do middleware.
 
@@ -235,6 +241,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Autenticação:** obrigatória. **Permissões:** somente administrador (`AdminOnly`).  
 **Parâmetros de rota:** nenhum. **Query:** nenhum. **Headers:** cookie `WebYugiAuth`; `Content-Type: multipart/form-data`.  
 **Corpo:** campos `CardFormRequest` como formulário multipart (ver [DTOs](#dtos-e-estruturas-de-dados)); o arquivo é enviado no campo `image`. Requisição limitada a 6 MB; imagem até 5 MB.  
+**Exemplo de corpo (`multipart/form-data`):** `name=Dragão de Exemplo`, `type=Monster`, `attribute=Light`, `monsterRace=Dragon`, `level=4`, `attack=1800`, `defense=1500`, `description=Descrição da carta`, `image=@dragao.jpg`.
 **Sucesso:** `201 Created`, `CardDto` e `Location` para `/cards/{id}`.  
 **Erros:** `400` validação, enum inválido ou imagem inválida; `401` não autenticado; `403` sem permissão administrativa; `413` requisição acima do limite; `415` media type incompatível; `500` falha inesperada ao persistir ou comunicar com o Cloudinary. Extensões permitidas para imagem: `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`; o conteúdo também é validado como imagem.
 
@@ -245,6 +252,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Autenticação:** obrigatória. **Permissões:** somente administrador (`AdminOnly`).  
 **Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie `WebYugiAuth`; `Content-Type: multipart/form-data`.  
 **Corpo:** campos `CardFormRequest`. Limites iguais aos de criação.  
+**Exemplo de corpo (`multipart/form-data`):** `name=Dragão Atualizado`, `type=Monster`, `description=Descrição atualizada`; opcionalmente, `image=@dragao.jpg` para substituir a imagem.
 **Sucesso:** `200 OK`, `CardDto`.  
 **Erros:** `400` validação, enum inválido ou imagem inválida; `401`; `403`; `404` carta inexistente, com mensagem; `413`; `415`; `500` falha inesperada ao persistir ou comunicar com o Cloudinary.
 
@@ -253,7 +261,7 @@ O backend usa `ApiExceptionMiddleware` para padronizar exceções de aplicação
 **Método e rota:** `DELETE /cards/{id}`  
 **Descrição:** exclui uma carta do catálogo e solicita a remoção de sua imagem gerenciada no Cloudinary. Imagens locais legadas não são removidas por essa integração.
 **Autenticação:** obrigatória. **Permissões:** somente administrador (`AdminOnly`).  
-**Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie `WebYugiAuth`. **Corpo:** nenhum.  
+**Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie `WebYugiAuth`. **Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `204 No Content`.  
 **Erros:** `401`; `403`; `404` carta inexistente, com mensagem; `409` falha relacional ao excluir, com `{"message":"A carta não pode ser excluída porque está sendo usada em um deck."}`; `500` outra falha inesperada.
 
@@ -266,7 +274,7 @@ Todas as rotas deste grupo exigem cookie autenticado e operam somente sobre Deck
 **Método e rota:** `GET /decks`  
 **Descrição:** lista os Decks do usuário autenticado em ordem crescente de nome.  
 **Autenticação:** obrigatória. **Permissões:** proprietário autenticado.  
-**Parâmetros de rota:** nenhum. **Query:** nenhum. **Headers:** cookie `WebYugiAuth`. **Corpo:** nenhum.  
+**Parâmetros de rota:** nenhum. **Query:** nenhum. **Headers:** cookie `WebYugiAuth`. **Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `200 OK`, array de `DeckDto`; pode ser vazio.  
 **Erros:** `401`; `500` falha de consulta.
 
@@ -275,7 +283,7 @@ Todas as rotas deste grupo exigem cookie autenticado e operam somente sobre Deck
 **Método e rota:** `GET /decks/{id}`  
 **Descrição:** consulta um Deck e suas cartas, desde que pertença ao usuário autenticado.  
 **Autenticação:** obrigatória. **Permissões:** proprietário autenticado.  
-**Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie. **Corpo:** nenhum.  
+**Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie. **Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `200 OK`, `DeckDto`.  
 **Erros:** `401`; `404` Deck inexistente ou pertencente a outro usuário, com `{"message":"Deck não encontrado."}`; `500` falha de consulta.
 
@@ -286,6 +294,7 @@ Todas as rotas deste grupo exigem cookie autenticado e operam somente sobre Deck
 **Autenticação:** obrigatória. **Permissões:** usuário autenticado.  
 **Parâmetros de rota:** nenhum. **Query:** nenhum. **Headers:** cookie e `Content-Type: application/json`.  
 **Corpo:** `CreateDeckRequest` com `name`.  
+**Exemplo de corpo:** `{"name":"Dragões"}`.
 **Sucesso:** `201 Created`, `DeckDto` vazio e `Location` para `/decks/{id}`.  
 **Erros:** `400` validação do nome; `401`; `500` falha de persistência.
 
@@ -296,6 +305,7 @@ Todas as rotas deste grupo exigem cookie autenticado e operam somente sobre Deck
 **Autenticação:** obrigatória. **Permissões:** proprietário autenticado.  
 **Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie e `Content-Type: application/json`.  
 **Corpo:** `UpdateDeckRequest` com `name`.  
+**Exemplo de corpo:** `{"name":"Dragões de Luz"}`.
 **Sucesso:** `200 OK`, `DeckDto` atualizado.  
 **Erros:** `400` nome inválido; `401`; `404` Deck inexistente ou alheio, com mensagem; `500` falha de persistência.
 
@@ -304,7 +314,7 @@ Todas as rotas deste grupo exigem cookie autenticado e operam somente sobre Deck
 **Método e rota:** `DELETE /decks/{id}?confirmed=true`  
 **Descrição:** exclui um Deck próprio.  
 **Autenticação:** obrigatória. **Permissões:** proprietário autenticado.  
-**Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** `confirmed` (`boolean`, obrigatório e deve ser `true`). **Headers:** cookie. **Corpo:** nenhum.  
+**Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** `confirmed` (`boolean`, obrigatório e deve ser `true`). **Headers:** cookie. **Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Confirmação:** o cliente deve solicitar confirmação explícita ao usuário e enviar `confirmed=true`. Sem confirmação, a API responde `400 Bad Request` e não exclui o Deck.  
 **Sucesso:** `204 No Content`.  
 **Erros:** `400` confirmação ausente ou falsa; `401`; `404` Deck inexistente ou alheio, com mensagem; `500` falha de persistência.
@@ -316,6 +326,7 @@ Todas as rotas deste grupo exigem cookie autenticado e operam somente sobre Deck
 **Autenticação:** obrigatória. **Permissões:** proprietário autenticado.  
 **Parâmetros de rota:** `deckId` e `cardId` (`integer`, obrigatórios). **Query:** nenhum. **Headers:** cookie e `Content-Type: application/json`.  
 **Corpo:** `AddDeckCardRequest`, opcional; sem corpo ou sem campos, usa `quantity: 1`.  
+**Exemplo de corpo:** `{"quantity":2}`. Omitir o corpo equivale a adicionar uma cópia.
 **Sucesso:** `200 OK`, `DeckDto` atualizado.  
 **Erros:** `400` quantidade inválida ou erro de model binding; `401`; `404` Deck não próprio/inexistente ou carta inexistente, com mensagem; `409` total acima de 60 ou cópias acima da política, com mensagem e contadores; `500` falha inesperada.
 
@@ -326,6 +337,7 @@ Todas as rotas deste grupo exigem cookie autenticado e operam somente sobre Deck
 **Autenticação:** obrigatória. **Permissões:** proprietário autenticado.  
 **Parâmetros de rota:** `deckId` e `cardId` (`integer`, obrigatórios). **Query:** nenhum. **Headers:** cookie e `Content-Type: application/json`.  
 **Corpo:** `UpdateDeckCardQuantityRequest`; `quantity` deve ser de 1 a 3.  
+**Exemplo de corpo:** `{"quantity":3}`.
 **Sucesso:** `200 OK`, `DeckDto` atualizado.  
 **Erros:** `400` quantidade inválida; `401`; `404` Deck inexistente/alheio ou carta ausente; `409` total acima de 60 ou cópias acima da política, com mensagem e contadores; `500` falha inesperada.
 
@@ -334,7 +346,7 @@ Todas as rotas deste grupo exigem cookie autenticado e operam somente sobre Deck
 **Método e rota:** `DELETE /decks/{deckId}/cards/{cardId}`  
 **Descrição:** remove a carta do Main Deck.  
 **Autenticação:** obrigatória. **Permissões:** proprietário autenticado.  
-**Parâmetros de rota:** `deckId` e `cardId` (`integer`, obrigatórios). **Query:** nenhum. **Headers:** cookie. **Corpo:** nenhum.  
+**Parâmetros de rota:** `deckId` e `cardId` (`integer`, obrigatórios). **Query:** nenhum. **Headers:** cookie. **Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `200 OK`, `DeckDto` atualizado.  
 **Erros:** `401`; `404` Deck inexistente/alheio ou carta ausente, com mensagem; `500` falha inesperada.
 
@@ -349,7 +361,7 @@ Todas as rotas exigem sessão autenticada e operam sobre os favoritos do usuári
 **Método e rota:** `GET /favorites`  
 **Descrição:** lista as cartas favoritas do usuário, ordenadas por nome.  
 **Autenticação:** obrigatória. **Permissões:** usuário autenticado.  
-**Parâmetros de rota:** nenhum. **Query:** nenhum. **Headers:** cookie `WebYugiAuth`. **Corpo:** nenhum.  
+**Parâmetros de rota:** nenhum. **Query:** nenhum. **Headers:** cookie `WebYugiAuth`. **Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `200 OK`, array de `CardDto`; pode ser vazio.  
 **Erros:** `401`; `500` falha de consulta.
 
@@ -358,7 +370,7 @@ Todas as rotas exigem sessão autenticada e operam sobre os favoritos do usuári
 **Método e rota:** `POST /favorites/{cardId}`  
 **Descrição:** adiciona uma carta existente aos favoritos; repetição da mesma operação não duplica a associação.  
 **Autenticação:** obrigatória. **Permissões:** usuário autenticado.  
-**Parâmetros de rota:** `cardId` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie. **Corpo:** nenhum.  
+**Parâmetros de rota:** `cardId` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie. **Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `204 No Content`, inclusive se a carta já for favorita.  
 **Erros:** `401`; `404` carta inexistente, com `{"message":"A carta não existe no catálogo."}`; `500` falha de persistência.
 
@@ -367,7 +379,7 @@ Todas as rotas exigem sessão autenticada e operam sobre os favoritos do usuári
 **Método e rota:** `DELETE /favorites/{cardId}`  
 **Descrição:** remove a carta dos favoritos se a associação existir.  
 **Autenticação:** obrigatória. **Permissões:** usuário autenticado.  
-**Parâmetros de rota:** `cardId` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie. **Corpo:** nenhum.  
+**Parâmetros de rota:** `cardId` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie. **Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `204 No Content`, mesmo se a carta não estiver favoritada.  
 **Erros:** `401`; `500` falha de persistência.
 
@@ -380,7 +392,7 @@ Todas as rotas exigem cookie autenticado e a política `AdminOnly`.
 **Método e rota:** `GET /api/admin/users`  
 **Descrição:** lista usuários; o filtro pesquisa trechos do nome ou e-mail.  
 **Autenticação:** obrigatória. **Permissões:** administrador.  
-**Parâmetros de rota:** nenhum. **Query:** `search` (`string`, opcional). **Headers:** cookie `WebYugiAuth`. **Corpo:** nenhum.  
+**Parâmetros de rota:** nenhum. **Query:** `search` (`string`, opcional). **Headers:** cookie `WebYugiAuth`. **Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `200 OK`, array ordenado por nome de `UserDto`; sem paginação.  
 **Erros:** `401` sessão ausente; `403` usuário não administrador; `500` falha de consulta.
 
@@ -389,7 +401,7 @@ Todas as rotas exigem cookie autenticado e a política `AdminOnly`.
 **Método e rota:** `GET /api/admin/users/{id}`  
 **Descrição:** consulta um usuário por ID.  
 **Autenticação:** obrigatória. **Permissões:** administrador.  
-**Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie. **Corpo:** nenhum.  
+**Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie. **Corpo:** nenhum. **Exemplo de corpo:** *(sem corpo)*.
 **Sucesso:** `200 OK`, `UserDto`.  
 **Erros:** `401`; `403`; `404` usuário inexistente, com mensagem; `500` falha de consulta.
 
@@ -400,6 +412,7 @@ Todas as rotas exigem cookie autenticado e a política `AdminOnly`.
 **Autenticação:** obrigatória. **Permissões:** administrador.  
 **Parâmetros de rota:** `id` (`integer`, obrigatório). **Query:** nenhum. **Headers:** cookie e `Content-Type: application/json`.  
 **Corpo:** `UpdateUserRequest` com `name` e `email`.  
+**Exemplo de corpo:** `{"name":"Jogador Atualizado","email":"novo@example.com"}`.
 **Sucesso:** `200 OK`, `UserDto` atualizado.  
 **Erros:** `400` nome/e-mail inválidos; `401`; `403`; `404` usuário inexistente; `409` nome/e-mail duplicado; `500` falha inesperada.
 
@@ -551,11 +564,12 @@ curl -i -b cookies.txt -X POST "$BASE_URL/cards" \
 
 ## Rotas auxiliares fora dos controllers
 
+- **Verificação da API e do banco:** `GET /health` é pública e não exige cookie. Não recebe parâmetros nem corpo; executa `SELECT 1` no PostgreSQL. Quando a consulta funciona, responde `200 OK` com `{"status":"ok","message":"API OK · Banco OK"}`. Se a consulta falhar ou retornar um valor inesperado, responde `503 Service Unavailable` com `{"status":"error","message":"Banco indisponível"}`. Essa rota é mapeada diretamente no `Program.cs`, fora dos controllers.
 - **Imagens legadas:** `GET /uploads/cartas/{arquivo}` continua sendo servido por arquivos estáticos locais para preservar URLs antigas. Novos uploads usam URLs do Cloudinary e não são servidos por essa rota. Essa rota auxiliar não é uma ação de controller.
 - **Swagger:** `/swagger` e o documento OpenAPI padrão `/swagger/v1/swagger.json` são disponibilizados somente em Development. Não são endpoints de negócio.
 
 ## Cobertura e limitações
 
-Foram identificadas **30 operações HTTP de controller**: 11 de usuários e autenticação, 5 de cartas, 8 de Decks, 3 de favoritos e 3 de administração de usuários. As rotas auxiliares de arquivos estáticos e Swagger estão descritas acima, mas não integram essa contagem.
+Foram identificadas **30 operações HTTP de controller**: 11 de usuários e autenticação, 5 de cartas, 8 de Decks, 3 de favoritos e 3 de administração de usuários. A rota `/health`, os arquivos estáticos e o Swagger são auxiliares e não integram essa contagem.
 
 Não há versionamento nem paginação na API. A validação automática do `[ApiController]` ainda usa `ValidationProblemDetails`; erros de aplicação e falhas inesperadas são tratados por `ApiExceptionMiddleware`. As respostas `413`/`415` e algumas falhas produzidas pelo host dependem do ASP.NET Core.
