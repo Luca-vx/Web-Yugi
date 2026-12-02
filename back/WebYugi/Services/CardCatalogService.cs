@@ -6,7 +6,10 @@ using WebYugi.Repositories;
 
 namespace WebYugi.Services;
 
-public sealed class CardCatalogService(ICardRepository repository, ICardImageStorage images)
+public sealed class CardCatalogService(
+    ICardRepository repository,
+    ICardImageStorage images,
+    ILogger<CardCatalogService> logger)
 {
     public async Task<IReadOnlyList<CardDto>> SearchAsync(CardSearchCriteria criteria, CancellationToken cancellationToken)
     {
@@ -43,7 +46,7 @@ public sealed class CardCatalogService(ICardRepository repository, ICardImageSto
         }
         catch
         {
-            images.Delete(card.ImageUrl);
+            await TryDeleteImageAsync(card.ImageUrl);
             throw;
         }
     }
@@ -74,11 +77,12 @@ public sealed class CardCatalogService(ICardRepository repository, ICardImageSto
         }
         catch
         {
-            images.Delete(replacementImage);
+            await TryDeleteImageAsync(replacementImage);
             throw;
         }
 
-        if (replacementImage is not null) images.Delete(previousImage);
+        if (replacementImage is not null)
+            await TryDeleteImageAsync(previousImage);
         return CardDto.FromEntity(card);
     }
 
@@ -97,7 +101,19 @@ public sealed class CardCatalogService(ICardRepository repository, ICardImageSto
                 "A carta não pode ser excluída porque está sendo usada em um deck.");
         }
 
-        images.Delete(card.ImageUrl);
+        await TryDeleteImageAsync(card.ImageUrl);
+    }
+
+    private async Task TryDeleteImageAsync(string? imageUrl)
+    {
+        try
+        {
+            await images.DeleteAsync(imageUrl, CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Could not remove card image {ImageUrl} from remote storage.", imageUrl);
+        }
     }
 
     private static void ValidateEnums(CardFormRequest request)

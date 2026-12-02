@@ -90,7 +90,7 @@ Para encerrar os servidores, use `Ctrl+C` em cada terminal.
 - Cadastre cartas pela área administrativa. O projeto não inclui um catálogo inicial.
 - Crie uma conta de jogador para testar a montagem dos Decks.
 
-A senha configurada no `.env` é usada quando a conta administrativa é criada pela primeira vez. Alterar essa variável depois não troca a senha de uma conta que já existe. Usuários, cartas e Decks ficam no PostgreSQL; imagens enviadas são armazenadas em `back/WebYugi/uploads/cartas`. No Render, esse armazenamento usa o filesystem da instância e pode ser apagado em reinicializações ou novos deploys.
+A senha configurada no `.env` é usada quando a conta administrativa é criada pela primeira vez. Alterar essa variável depois não troca a senha de uma conta que já existe. Usuários, cartas e Decks ficam no PostgreSQL; imagens enviadas por administradores são armazenadas no Cloudinary, e a URL segura retornada pelo serviço fica no cadastro da carta. Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET` em `back/WebYugi/.env` (local) e nas variáveis do serviço de backend (produção). Sem essas credenciais, o backend inicia normalmente, mas o upload de imagens não funciona. As credenciais nunca devem ser publicadas nem configuradas no frontend.
 
 ## Testes e build
 

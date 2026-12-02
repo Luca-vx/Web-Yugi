@@ -11,11 +11,14 @@ interface CatalogCardProps {
 
 export function getImagePath(imageUrl?: string | null) {
   if (!imageUrl) return null;
-  // O backend armazena imagens em /uploads/cartas e retorna esse caminho no DTO.
+  // Compatibilidade com imagens antigas servidas pelo backend.
   if (imageUrl.startsWith("/uploads/")) return imageUrl;
   try {
     const parsed = new URL(imageUrl);
-    return parsed.pathname.startsWith("/uploads/") ? `${parsed.pathname}${parsed.search}` : null;
+    if (parsed.pathname.startsWith("/uploads/")) return `${parsed.pathname}${parsed.search}`;
+    return parsed.protocol === "https:" && parsed.hostname === "res.cloudinary.com"
+      ? parsed.href
+      : null;
   } catch {
     return null;
   }
