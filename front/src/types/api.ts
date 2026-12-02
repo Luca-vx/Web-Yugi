@@ -18,7 +18,12 @@ export interface SignupRequest {
   Senha: string;
 }
 
-export interface UpdateProfileRequest { Name: string; Email: string; Senha?: string; SenhaAtual?: string; }
+export interface UpdateProfileRequest {
+  Name: string;
+  Email: string;
+  Senha?: string;
+  SenhaAtual?: string;
+}
 
 export interface CardDto {
   id: number;

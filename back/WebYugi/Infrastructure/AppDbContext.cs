@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using WebYugi.Model;
 
 namespace WebYugi.Infrastructure
@@ -116,7 +116,7 @@ namespace WebYugi.Infrastructure
             });
         }
 
-        
+
         private static void ConfigureDeck(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<Deck>(entity =>
